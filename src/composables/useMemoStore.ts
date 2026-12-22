@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue';
 import type { MemoItem } from '@/types/memo';
 import { memoRepository } from '@/services/memoRepository';
-import { countPendingTodos, exportMemosToMarkdown, toggleTodoAtLine } from '@/utils/markdownUtil';
+import { exportMemosToMarkdown, toggleTodoAtLine } from '@/utils/markdownUtil';
 
 const activeMemos = ref<MemoItem[]>([]);
 const trashMemos = ref<MemoItem[]>([]);
@@ -23,10 +23,6 @@ export function useMemoStore() {
 
   const totalCount = computed(() => activeMemos.value.length);
   const trashCount = computed(() => trashMemos.value.length);
-
-  const pendingTodoCount = computed(() =>
-    activeMemos.value.reduce((sum, memo) => sum + countPendingTodos(memo.content), 0)
-  );
 
   const allTags = computed(() => {
     const counts = new Map<string, number>();
@@ -111,7 +107,6 @@ export function useMemoStore() {
     trashMemos,
     totalCount,
     trashCount,
-    pendingTodoCount,
     allTags,
     latestMemo,
     refreshLists,

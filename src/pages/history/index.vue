@@ -9,11 +9,6 @@ import { getEmptyNotePenIcon, getEmptyTrashIcon, getHashIcon, getSearchIcon } fr
 import MemoCard from '@/components/MemoCard.vue';
 
 const isDark = ref<ThemeMode>(getInitialTheme());
-const cardStyle = computed(() =>
-  isDark.value === 'dark'
-    ? 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: var(--hm-shadow-float);'
-    : 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);'
-);
 const searchIcon = computed(() => getSearchIcon(isDark.value === 'dark' ? '#A1A1AA' : '#94A3B8'));
 const hashIcon = computed(() =>
   getHashIcon(
@@ -163,8 +158,7 @@ const handleClearTrash = () => {
   >
     <!-- 搜索框（参考设置页卡片风格 + 右侧 # 标签筛选按钮） -->
     <view
-      class="flex items-center px-3.5 py-2.5 rounded-[12px] mb-2.5"
-      :style="cardStyle"
+      class="hm-card flex items-center px-3.5 py-2.5 rounded-[12px] mb-2.5"
     >
       <image :src="searchIcon" class="w-4 h-4 mr-2.5 shrink-0" mode="aspectFit" />
       <input
@@ -200,8 +194,7 @@ const handleClearTrash = () => {
     <!-- 标签筛选展开面板（点击搜索框右侧 # 展开） -->
     <view
       v-if="showTagPicker && allTags.length > 0"
-      class="px-3.5 py-2.5 rounded-[12px] mb-2.5 flex flex-wrap gap-2"
-      :style="cardStyle"
+      class="hm-card px-3.5 py-2.5 rounded-[12px] mb-2.5 flex flex-wrap gap-2"
       @tap.stop
     >
       <view
@@ -278,8 +271,7 @@ const handleClearTrash = () => {
     <!-- 当前选中的标签筛选提示条 -->
     <view
       v-if="selectedTag"
-      class="flex items-center justify-between px-3.5 py-2 mb-3 rounded-[12px]"
-      :style="cardStyle"
+      class="hm-card flex items-center justify-between px-3.5 py-2 mb-3 rounded-[12px]"
     >
       <view class="flex items-center gap-2">
         <text class="text-[13px]" style="color: var(--hm-text-muted);">标签筛选</text>
@@ -306,8 +298,7 @@ const handleClearTrash = () => {
     <!-- 回收站清空条 -->
     <view
       v-if="filterMode === 'trash' && trashCount > 0"
-      class="flex items-center justify-between px-4 py-3 mb-3 rounded-[12px]"
-      :style="cardStyle"
+      class="hm-card flex items-center justify-between px-4 py-3 mb-3 rounded-[12px]"
     >
       <text class="text-[13px]" style="color: var(--hm-text-muted);">
         共 {{ trashCount }} 条 · 保留 30 天后自动清理

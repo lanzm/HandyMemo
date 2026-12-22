@@ -14,12 +14,6 @@ export function getHashIcon(color: string): string {
   );
 }
 
-export function getTodoIcon(color: string): string {
-  return toSvgDataUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 12.2l2.5 2.5 4.8-5"/></svg>`
-  );
-}
-
 export function getMoreIcon(color: string): string {
   return toSvgDataUri(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${color}"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>`
@@ -73,13 +67,6 @@ export function getEmptyNotePenIcon(color: string): string {
 export function getEmptyTrashIcon(color: string): string {
   return toSvgDataUri(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M16 20H48" stroke="${color}" stroke-width="2" stroke-linecap="round"/><path d="M25 20V15C25 13.9 25.9 13 27 13H37C38.1 13 39 13.9 39 15V20" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><path d="M20 20L22 48C22.1 50.2 23.9 52 26 52H38C40.1 52 41.9 50.2 42 48L44 20" fill="${color}" fill-opacity="0.08" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><line x1="28" y1="28" x2="28.5" y2="44" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-opacity="0.55"/><line x1="36" y1="28" x2="35.5" y2="44" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-opacity="0.55"/></svg>`
-  );
-}
-
-/** 快捷栏：待办勾选框图标 */
-export function getTodoBoxIcon(color: string): string {
-  return toSvgDataUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg>`
   );
 }
 

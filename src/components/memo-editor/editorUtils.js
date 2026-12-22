@@ -65,7 +65,6 @@ export async function addVideo(uploadFunc, options = {}) {
   // 服务器上传视频
   if (!uploadFunc) return
   const upRes = await uploadFunc(editorCtx)
-  console.log(upRes);
   if (!upRes || !upRes?.length) return
 
   // 取消键盘副作用
@@ -310,7 +309,7 @@ export function noKeyboardEffect(callback, options) {
   let defaultOpt = { delay: 50 }
 
   // #ifdef APP  
-  const isIOS = uni.getSystemInfoSync().platform == 'ios'
+  const isIOS = uni.getDeviceInfo?.().platform == 'ios'
   defaultOpt.mode = isIOS ? 'loseFocus' : 'setInputMode' // iOS使用setInputMode无效
   // #endif
 

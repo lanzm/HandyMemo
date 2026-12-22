@@ -49,11 +49,6 @@ const icons = computed(() => ({
   feedback: getFeedbackIcon(iconColor.value),
   github: getGithubIcon(iconColor.value),
 }));
-const cardStyle = computed(() =>
-  isDark.value === 'dark'
-    ? 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: var(--hm-shadow-float);'
-    : 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);'
-);
 
 const {
   exportMarkdown,
@@ -176,8 +171,7 @@ const handleCopyGithub = () => {
           外观主题
         </text>
         <view
-          class="px-4 py-4 rounded-[12px] flex items-center justify-between"
-          :style="cardStyle"
+          class="hm-card px-4 py-4 rounded-[12px] flex items-center justify-between"
         >
           <view class="flex items-center gap-3 flex-1 mr-3">
             <image :src="icons.theme" class="w-[19px] h-[19px] shrink-0" mode="aspectFit" />
@@ -232,8 +226,7 @@ const handleCopyGithub = () => {
           @change="handleRegionChange"
         >
           <view
-            class="px-4 py-4 rounded-[12px] flex items-center justify-between active:opacity-80"
-            :style="cardStyle"
+            class="hm-card px-4 py-4 rounded-[12px] flex items-center justify-between active:opacity-80"
           >
             <view class="flex items-center gap-3 flex-1 mr-3">
               <image :src="icons.location" class="w-[19px] h-[19px] shrink-0" mode="aspectFit" />
@@ -261,7 +254,7 @@ const handleCopyGithub = () => {
         <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
           云端与存储
         </text>
-        <view class="rounded-[12px] overflow-hidden" :style="cardStyle">
+        <view class="hm-card rounded-[12px] overflow-hidden">
           <view
             class="px-4 py-4 flex items-center justify-between active:opacity-70"
             @tap="goToSyncConfig"
@@ -317,7 +310,7 @@ const handleCopyGithub = () => {
         <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
           导出与备份
         </text>
-        <view class="rounded-[12px] overflow-hidden" :style="cardStyle">
+        <view class="hm-card rounded-[12px] overflow-hidden">
           <view
             class="px-4 py-4 flex items-center justify-between active:opacity-70"
             @tap="handleExportMarkdown"
@@ -398,7 +391,7 @@ const handleCopyGithub = () => {
         <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
           关于与支持
         </text>
-        <view class="rounded-[12px] overflow-hidden" :style="cardStyle">
+        <view class="hm-card rounded-[12px] overflow-hidden">
           <button
             class="hm-feedback-btn px-4 py-4 flex items-center justify-between active:opacity-70"
             open-type="feedback"

@@ -8,11 +8,6 @@ import { getInitialTheme, setNavigationBarTheme, type ThemeMode } from '@/utils/
 const isDark = ref<ThemeMode>(getInitialTheme());
 const form = ref<ImageHostConfig>(getImageHostConfig());
 
-const cardStyle = computed(() =>
-  isDark.value === 'dark'
-    ? 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: var(--hm-shadow-float);'
-    : 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);'
-);
 
 const inputStyle = computed(() => ({
   backgroundColor: isDark.value === 'dark' ? '#0F172A' : '#F8FAFC',
@@ -107,7 +102,7 @@ const handleSave = () => {
       <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
         图床服务
       </text>
-      <view class="p-3 rounded-[12px]" :style="cardStyle">
+      <view class="hm-card p-3 rounded-[12px]">
         <view
           class="p-1 rounded-[10px] grid grid-cols-4 gap-1"
           :style="{
@@ -136,7 +131,7 @@ const handleSave = () => {
 
     <!-- 仅本地说明 -->
     <view v-if="form.provider === 'local'" class="mb-5">
-      <view class="p-4 rounded-[12px]" :style="cardStyle">
+      <view class="hm-card p-4 rounded-[12px]">
         <text class="text-[14px] font-medium block mb-1">本地持久存储</text>
         <text class="text-[13px] leading-relaxed block" style="color: var(--hm-text-muted);">
           选图与手绘将自动转存至小程序持久目录，避免临时缓存被清理后失效，无需配置外网图床。
@@ -146,7 +141,7 @@ const handleSave = () => {
 
     <!-- 跟随 Memos 说明 -->
     <view v-if="form.provider === 'memos'" class="mb-5">
-      <view class="p-4 rounded-[12px]" :style="cardStyle">
+      <view class="hm-card p-4 rounded-[12px]">
         <text class="text-[14px] font-medium block mb-1">复用 Memos 附件上传</text>
         <text class="text-[13px] leading-relaxed block" style="color: var(--hm-text-muted);">
           将直接使用「数据同步」中填写的 Memos 服务器地址与 Token 上传图片，上传失败时自动降级为本地持久存储。
@@ -159,7 +154,7 @@ const handleSave = () => {
       <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
         SM.MS 配置
       </text>
-      <view class="p-4 rounded-[12px]" :style="cardStyle">
+      <view class="hm-card p-4 rounded-[12px]">
         <text class="text-[13px] font-medium mb-1.5 block" style="color: var(--hm-text-secondary);">
           API Token
         </text>
@@ -179,7 +174,7 @@ const handleSave = () => {
       <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
         自定义上传接口
       </text>
-      <view class="p-4 rounded-[12px] flex flex-col gap-3.5" :style="cardStyle">
+      <view class="hm-card p-4 rounded-[12px] flex flex-col gap-3.5">
         <view>
           <text class="text-[13px] font-medium mb-1.5 block" style="color: var(--hm-text-secondary);">
             上传地址 (POST multipart/form-data)

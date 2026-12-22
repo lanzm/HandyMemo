@@ -140,20 +140,6 @@ export function toggleTodoAtLine(content: string, lineIndex: number): string {
   return lines.join('\n');
 }
 
-/**
- * 判断正文中是否包含未完成待办
- */
-export function hasPendingTodos(content: string): boolean {
-  return parseMemoLines(content).some((line) => line.kind === 'todo' && !line.checked);
-}
-
-/**
- * 统计正文中未完成待办数量
- */
-export function countPendingTodos(content: string): number {
-  return parseMemoLines(content).filter((line) => line.kind === 'todo' && !line.checked).length;
-}
-
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 /**

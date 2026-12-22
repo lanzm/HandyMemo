@@ -12,7 +12,7 @@ export const getInitialTheme = (): ThemeMode => {
       typeof (uni as unknown as { getAppBaseInfo?: () => { theme?: string } }).getAppBaseInfo === 'function'
         ? (uni as unknown as { getAppBaseInfo: () => { theme?: string } }).getAppBaseInfo()
         : null;
-    const systemTheme = appBase?.theme ?? uni.getSystemInfoSync?.()?.theme;
+    const systemTheme = appBase?.theme;
     return systemTheme === 'dark' ? 'dark' : 'light';
   } catch {
     return 'light';

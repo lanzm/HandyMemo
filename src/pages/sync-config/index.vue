@@ -11,11 +11,6 @@ const form = ref<SyncConfig>(getSyncConfig());
 const isTesting = ref(false);
 const isSyncing = ref(false);
 
-const cardStyle = computed(() =>
-  isDark.value === 'dark'
-    ? 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: var(--hm-shadow-float);'
-    : 'background-color: var(--hm-bg-elevated); border: 1px solid var(--hm-border-subtle); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);'
-);
 
 const inputStyle = computed(() => ({
   backgroundColor: isDark.value === 'dark' ? '#0F172A' : '#F8FAFC',
@@ -129,7 +124,7 @@ const handleSyncNow = async () => {
       <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
         同步方式
       </text>
-      <view class="p-3 rounded-[12px]" :style="cardStyle">
+      <view class="hm-card p-3 rounded-[12px]">
         <view
           class="p-1 rounded-[10px] grid grid-cols-3 gap-1"
           :style="{
@@ -161,7 +156,7 @@ const handleSyncNow = async () => {
       <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
         Memos 服务配置
       </text>
-      <view class="p-4 rounded-[12px] flex flex-col gap-3.5" :style="cardStyle">
+      <view class="hm-card p-4 rounded-[12px] flex flex-col gap-3.5">
         <view>
           <text class="text-[13px] font-medium mb-1.5 block" style="color: var(--hm-text-secondary);">
             服务器地址
@@ -195,7 +190,7 @@ const handleSyncNow = async () => {
       <text class="text-[13px] font-semibold mb-2.5 block px-1" style="color: var(--hm-text-muted);">
         WebDAV 配置（如坚果云 / Alist）
       </text>
-      <view class="p-4 rounded-[12px] flex flex-col gap-3.5" :style="cardStyle">
+      <view class="hm-card p-4 rounded-[12px] flex flex-col gap-3.5">
         <view>
           <text class="text-[13px] font-medium mb-1.5 block" style="color: var(--hm-text-secondary);">
             WebDAV 地址
@@ -250,7 +245,7 @@ const handleSyncNow = async () => {
 
     <!-- 未开启说明 -->
     <view v-if="form.provider === 'none'" class="mb-5">
-      <view class="p-4 rounded-[12px]" :style="cardStyle">
+      <view class="hm-card p-4 rounded-[12px]">
         <text class="text-[14px] font-medium block mb-1">当前为纯本地存储模式</text>
         <text class="text-[13px] leading-relaxed block" style="color: var(--hm-text-muted);">
           数据仅保存在本机。可按需切换至 Memos 或 WebDAV 实现多端云端同步。
@@ -283,8 +278,7 @@ const handleSyncNow = async () => {
 
       <view
         v-if="form.provider !== 'none'"
-        class="h-10 rounded-[10px] flex items-center justify-center active:opacity-75"
-        :style="cardStyle"
+        class="hm-card h-10 rounded-[10px] flex items-center justify-center active:opacity-75"
         @tap="handleSyncNow"
       >
         <text class="text-sm font-medium leading-none" style="color: var(--hm-text-primary);">

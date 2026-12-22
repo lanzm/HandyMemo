@@ -872,14 +872,8 @@ export default {
     },
     initLayoutMetrics() {
       try {
-        const info =
-          typeof uni.getWindowInfo === 'function'
-            ? uni.getWindowInfo()
-            : uni.getSystemInfoSync?.()
-        const dev =
-          typeof uni.getDeviceInfo === 'function'
-            ? uni.getDeviceInfo()
-            : uni.getSystemInfoSync?.()
+        const info = typeof uni.getWindowInfo === 'function' ? uni.getWindowInfo() : null
+        const dev = typeof uni.getDeviceInfo === 'function' ? uni.getDeviceInfo() : null
         const winH = info?.windowHeight ?? 0
         this.statusBarHeight = info?.statusBarHeight ?? 0
         this.isAndroid = dev?.platform === 'android'

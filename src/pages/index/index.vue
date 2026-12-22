@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue';
-import { onShow, onHide } from '@dcloudio/uni-app';
+import { onShow, onHide, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app';
 import { useMemoStore } from '@/composables/useMemoStore';
 import { memoRepository } from '@/services/memoRepository';
 import { fetchSimpleWeather, type SimpleWeatherInfo } from '@/services/weatherService';
@@ -181,6 +181,17 @@ onHide(() => {
   flushAutoSave();
 });
 
+onShareAppMessage(() => ({
+  title: '随手笺记 · HandyMemo - 打开即记的极简随手笔记',
+  path: '/pages/index/index',
+  imageUrl: '/static/share-cover.jpg',
+}));
+
+onShareTimeline(() => ({
+  title: '随手笺记 · HandyMemo - 打开即记的极简随手笔记',
+  imageUrl: '/static/share-cover.jpg',
+}));
+
 onUnmounted(() => {
   flushAutoSave();
   clearSavedFadeTimer();
@@ -337,7 +348,8 @@ const handleNewMemo = () => {
   saveState.value = 'idle';
   editorStore.actions.setFormats({});
   editorCtx?.clear();
-  setTimeout(() => {
+  if (focusTimer) clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => {
     editorCtx?.focus?.();
   }, 60);
 };
