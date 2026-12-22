@@ -195,7 +195,11 @@
         :style="{
           paddingLeft: isIdleEmpty ? '12px' : '10px',
           paddingRight: showNewBtn ? '7px' : '12px',
-          transition: 'padding 0.36s cubic-bezier(0.16, 1, 0.3, 1)',
+          transform: isDockHidden ? 'scale(0.82) translateY(8px)' : 'scale(1) translateY(0)',
+          opacity: isDockHidden ? 0 : 1,
+          transition: isDockHidden
+            ? 'padding 0.36s cubic-bezier(0.16, 1, 0.3, 1), transform 0.12s cubic-bezier(0.4, 0, 1, 1), opacity 0.1s ease-out'
+            : 'padding 0.36s cubic-bezier(0.16, 1, 0.3, 1), transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease-out',
         }"
         @tap.stop
       >
@@ -324,10 +328,6 @@ export default {
       type: Boolean,
       default: true
     },
-    useKeyboardLift: {
-      type: Boolean,
-      default: false
-    },
     isDark: {
       type: String,
       default: 'light'
@@ -364,6 +364,15 @@ export default {
       linkForm: { link: '', text: '' },
       customTag: '',
       keyboardHeight: 0,
+      maxKeyboardHeight: 0,
+      baseWinHeight: 0,
+      statusBarHeight: 0,
+      isAndroid: false,
+      keyboardLiftPx: 0,
+      keyboardMeasureTimer: null,
+      isDockHidden: false,
+      holdIdleForFade: false,
+      dockRevealFallbackTimer: null,
       idleBottomPx: 0,
       restBottomPx: 0,
       isSubInputFocused: false,
@@ -404,20 +413,49 @@ export default {
     showNewBtn() {
       return this.canCreateNew && !this.isIdleEmpty
     },
+    computedBottomPx() {
+      if (this.isIdleEmpty || this.holdIdleForFade) {
+        return this.idleBottomPx
+      }
+      if (this.isSubInputFocused && this.keyboardHeight > 0) {
+        return this.keyboardHeight + 12
+      }
+      if (this.keyboardLiftPx > 0) {
+        return this.keyboardLiftPx + 12
+      }
+      return this.restBottomPx
+    },
     dockPositionStyle() {
-      if (this.isIdleEmpty || (this.useKeyboardLift && this.keyboardHeight <= 0)) {
+      // 空态居中展示（无键盘，位置稳定）
+      if (this.isIdleEmpty) {
         return {
           bottom:
             this.idleBottomPx > 0
               ? `${this.idleBottomPx}px`
               : 'calc(env(safe-area-inset-bottom) + 37vh)',
-          transition: 'bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
+          transition: 'bottom 0.36s cubic-bezier(0.16, 1, 0.3, 1)'
         }
       }
-      if ((this.useKeyboardLift || this.isSubInputFocused) && this.keyboardHeight > 0) {
+      // 淡出期间原地保持 idleBottomPx，绝不先跳到底部再淡出（透明度与缩放动效落在子元素 .hm-capsule-bar 上，不干扰外层测高）
+      if (this.holdIdleForFade) {
+        return {
+          bottom:
+            this.idleBottomPx > 0
+              ? `${this.idleBottomPx}px`
+              : 'calc(env(safe-area-inset-bottom) + 37vh)'
+        }
+      }
+      // 仅二级面板 <input :adjust-position="false"> 聚焦时由 CSS 抬高
+      if (this.isSubInputFocused && this.keyboardHeight > 0) {
         return {
           bottom: `${this.keyboardHeight + 12}px`,
-          transition: 'bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
+          transition: 'bottom 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+        }
+      }
+      // 编辑态：原生已推起时保持 restBottomPx；未推起时仅补实测差额
+      if (this.keyboardLiftPx > 0) {
+        return {
+          bottom: `${this.keyboardLiftPx + 12}px`
         }
       }
       return {
@@ -425,7 +463,10 @@ export default {
           this.restBottomPx > 0
             ? `${this.restBottomPx}px`
             : 'calc(env(safe-area-inset-bottom) + 16px)',
-        transition: 'bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
+        transition:
+          this.keyboardHeight > 0 || this.isDockHidden
+            ? 'none'
+            : 'bottom 0.36s cubic-bezier(0.16, 1, 0.3, 1)'
       }
     },
     toolsShellStyle() {
@@ -503,6 +544,22 @@ export default {
     }
   },
   watch: {
+    isIdleEmpty(newVal, oldVal) {
+      if (oldVal && !newVal && this.keyboardHeight <= 0) {
+        this.isDockHidden = true
+        this.holdIdleForFade = true
+        if (this.dockRevealFallbackTimer) {
+          clearTimeout(this.dockRevealFallbackTimer)
+        }
+        this.dockRevealFallbackTimer = setTimeout(() => {
+          this.dockRevealFallbackTimer = null
+          this.holdIdleForFade = false
+          this.$nextTick(() => {
+            this.isDockHidden = false
+          })
+        }, 550)
+      }
+    },
     curTool(newVal) {
       this.$emit('changeTool', newVal)
     },
@@ -532,6 +589,14 @@ export default {
     if (this.subInputBlurTimer) {
       clearTimeout(this.subInputBlurTimer)
       this.subInputBlurTimer = null
+    }
+    if (this.keyboardMeasureTimer) {
+      clearTimeout(this.keyboardMeasureTimer)
+      this.keyboardMeasureTimer = null
+    }
+    if (this.dockRevealFallbackTimer) {
+      clearTimeout(this.dockRevealFallbackTimer)
+      this.dockRevealFallbackTimer = null
     }
     // #ifndef H5
     uni.offKeyboardHeightChange(this.keyboardChange)
@@ -799,13 +864,28 @@ export default {
           typeof uni.getWindowInfo === 'function'
             ? uni.getWindowInfo()
             : uni.getSystemInfoSync?.()
+        const dev =
+          typeof uni.getDeviceInfo === 'function'
+            ? uni.getDeviceInfo()
+            : uni.getSystemInfoSync?.()
         const winH = info?.windowHeight ?? 0
+        this.statusBarHeight = info?.statusBarHeight ?? 0
+        this.isAndroid = dev?.platform === 'android'
+        try {
+          const savedMax = Number(uni.getStorageSync('hm_max_kb_height') || 0)
+          if (Number.isFinite(savedMax) && savedMax > 0) {
+            this.maxKeyboardHeight = savedMax
+          }
+        } catch {
+          // ignore
+        }
         const safeBottom =
           info?.safeAreaInsets?.bottom ??
           (info?.screenHeight && info?.safeArea?.bottom
             ? Math.max(0, info.screenHeight - info.safeArea.bottom)
             : 0)
         if (winH > 0) {
+          this.baseWinHeight = winH
           this.idleBottomPx = Math.round(winH * 0.37) + safeBottom
           this.restBottomPx = 16 + safeBottom
         }
@@ -814,8 +894,70 @@ export default {
       }
     },
     keyboardChange(e) {
-      this.keyboardHeight = e?.height ?? 0
+      const h = e?.height ?? 0
+      this.keyboardHeight = h
       this.$emit('keyboardChange', e)
+      if (this.keyboardMeasureTimer) {
+        clearTimeout(this.keyboardMeasureTimer)
+        this.keyboardMeasureTimer = null
+      }
+      if (this.dockRevealFallbackTimer) {
+        clearTimeout(this.dockRevealFallbackTimer)
+        this.dockRevealFallbackTimer = null
+      }
+      if (h <= 0) {
+        this.keyboardLiftPx = 0
+        this.holdIdleForFade = false
+        this.isDockHidden = false
+        return
+      }
+      if (h > this.maxKeyboardHeight) {
+        this.maxKeyboardHeight = h
+        try {
+          uni.setStorageSync('hm_max_kb_height', h)
+        } catch {
+          // ignore
+        }
+      }
+      if (this.isIdleEmpty || this.isSubInputFocused) {
+        this.holdIdleForFade = false
+        this.isDockHidden = false
+        return
+      }
+      // 等待原生视口稳定后实测 rect.bottom + applied，先切到准确位置（仍隐藏）再淡入展示
+      this.keyboardMeasureTimer = setTimeout(() => {
+        this.keyboardMeasureTimer = null
+        if (this.keyboardHeight <= 0 || this.isSubInputFocused) {
+          this.holdIdleForFade = false
+          this.isDockHidden = false
+          return
+        }
+        const applied = this.computedBottomPx
+        uni.createSelectorQuery()
+          .in(this)
+          .select('.hm-toolbar-wrap')
+          .boundingClientRect((rect) => {
+            const bottom = Math.round(rect?.bottom ?? -1)
+            if (bottom > 0 && this.baseWinHeight > 0) {
+              const nativePushed = Math.max(0, this.baseWinHeight - (bottom + applied))
+              const remaining = Math.max(0, this.keyboardHeight - nativePushed)
+              // 结合本地持久化记录的真实键盘高度，仅在 Android 少报（如 218 < 256）且未推起时补齐差额
+              const deficit =
+                remaining > 4 &&
+                this.isAndroid &&
+                nativePushed < 20 &&
+                this.maxKeyboardHeight > this.keyboardHeight
+                  ? Math.min(this.statusBarHeight, this.maxKeyboardHeight - this.keyboardHeight)
+                  : 0
+              this.keyboardLiftPx = remaining > 4 ? remaining + deficit : 0
+            }
+            this.holdIdleForFade = false
+            this.$nextTick(() => {
+              this.isDockHidden = false
+            })
+          })
+          .exec()
+      }, 180)
     }
   }
 }
@@ -941,7 +1083,7 @@ export default {
 
 /* 二合一胶囊主栏：自适应宽度，零冗余占位 */
 .hm-capsule-bar {
-  height: 52px;
+  height: 46px;
   border-radius: 999px;
   background-color: var(--hm-bg-card, #ffffff);
   border: 1px solid var(--hm-border, #e2e8f0);
@@ -966,8 +1108,8 @@ export default {
 }
 
 .hm-capsule-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   display: flex;
   align-items: center;
@@ -1001,8 +1143,8 @@ export default {
 
 .hm-dock-icon-btn,
 .hm-dock-history-btn {
-  height: 40px;
-  min-width: 38px;
+  height: 36px;
+  min-width: 36px;
   border-radius: 999px;
   display: flex;
   align-items: center;

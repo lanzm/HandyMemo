@@ -50,8 +50,6 @@ const saveState = ref<'idle' | 'saving' | 'saved'>('idle');
 const isIdleEmpty = ref(!draftText.value.trim());
 const weatherInfo = ref<SimpleWeatherInfo | null>(null);
 const isSketchOpen = ref(false);
-const useKeyboardLift = ref(false);
-let hasOpenedKeyboardOnce = false;
 const toolbarRef = ref<{ closeMorePop?: () => void; closePanel?: () => void } | null>(null);
 
 let editorCtx: SvEditorContext | null = null;
@@ -230,21 +228,10 @@ const onSketchOpenChange = (open: boolean) => {
   }
 };
 
-const onToolbarKeyboardChange = (e?: { height?: number }) => {
-  const h = e?.height ?? 0;
-  if (h > 0) {
-    hasOpenedKeyboardOnce = true;
-  } else if (hasOpenedKeyboardOnce) {
-    useKeyboardLift.value = false;
-  }
-};
-
 const startEditing = () => {
   if (isSketchOpen.value) return;
   if (isIdleEmpty.value) {
     shouldAutoFocusOnReady = true;
-    hasOpenedKeyboardOnce = false;
-    useKeyboardLift.value = true;
     isIdleEmpty.value = false;
   }
   toolbarRef.value?.closePanel?.();
@@ -272,7 +259,7 @@ const onMemoEditorReady = (payload?: { eid?: string }) => {
     if (focusTimer) clearTimeout(focusTimer);
     focusTimer = setTimeout(() => {
       editorCtx?.focus?.();
-    }, 240);
+    }, 80);
   }
 };
 
@@ -412,7 +399,7 @@ const goToSettings = () => {
         </text>
       </view>
 
-      <!-- 编辑器主体：首次空态隐藏避免遮挡居中日期，进入编辑后常驻 -->
+      <!-- 编辑器主体：首次空态按需挂载（避免常驻触发开发者工具 3.18.0 渲染层 DOMNodeInserted 报错） -->
       <view
         v-if="!isIdleEmpty"
         class="absolute left-5 right-5 z-10 overflow-y-auto"
@@ -437,17 +424,15 @@ const goToSettings = () => {
       </view>
     </view>
 
-    <!-- 二合一智能灵动胶囊工具栏（首次空态居中，进入后落底向左挤出工具栏） -->
+    <!-- 二合一智能灵动胶囊工具栏 -->
     <MemoToolbar
       ref="toolbarRef"
       :total-count="totalCount"
       :can-create-new="canCreateNew"
       :is-idle-empty="isIdleEmpty"
-      :use-keyboard-lift="useKeyboardLift"
       :is-dark="isDark"
       :tags="tagNames"
       @keepEditing="keepEditing"
-      @keyboardChange="onToolbarKeyboardChange"
       @sketchOpenChange="onSketchOpenChange"
       @toolMoreItem="onToolMoreItem"
       @moreItemConfirm="onMoreItemConfirm"

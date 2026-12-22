@@ -119,7 +119,7 @@ const getSegmentStyle = (seg: { bold: boolean; italic?: boolean; code?: boolean 
         backgroundColor: 'var(--hm-bg-pill)',
         padding: '1px 4px',
         borderRadius: '4px',
-        fontSize: '12px',
+        fontSize: '14px',
       }
     : {}),
 });
@@ -154,7 +154,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
       <!-- 顶部元信息 + 右上角更多按钮 -->
       <view class="flex items-center justify-between mb-1">
         <view class="flex items-center gap-2">
-          <text class="text-xs font-normal" style="color: var(--hm-text-muted);">
+          <text class="text-[13px] font-normal" style="color: var(--hm-text-muted);">
             {{ timeLabel }}
           </text>
           <view
@@ -162,13 +162,13 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
             class="h-5 px-2 rounded-[6px] flex items-center justify-center"
             style="background-color: var(--hm-color-brand-subtle);"
           >
-            <text class="text-[10px] font-medium leading-none" style="color: var(--hm-color-brand);">
+            <text class="text-[12px] font-medium leading-none" style="color: var(--hm-color-brand);">
               置顶
             </text>
           </view>
           <text
             v-if="trashRetentionText"
-            class="text-[11px] font-normal"
+            class="text-[12px] font-normal"
             style="color: var(--hm-text-sub);"
           >
             · {{ trashRetentionText }}
@@ -200,7 +200,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
           >
             <image :src="menuIcons.pin" class="w-4 h-4 shrink-0" mode="aspectFit" />
             <text
-              class="text-sm font-medium leading-none"
+              class="text-[15px] font-medium leading-none"
               :style="{ color: memo.isPinned ? 'var(--hm-color-brand)' : 'var(--hm-text-primary)' }"
             >
               {{ memo.isPinned ? '取消置顶' : '置顶' }}
@@ -211,7 +211,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
             @tap.stop="emit('menu-close'); emit('edit', memo)"
           >
             <image :src="menuIcons.edit" class="w-4 h-4 shrink-0" mode="aspectFit" />
-            <text class="text-sm font-medium leading-none" style="color: var(--hm-text-primary);">
+            <text class="text-[15px] font-medium leading-none" style="color: var(--hm-text-primary);">
               编辑
             </text>
           </view>
@@ -221,7 +221,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
             @tap.stop="emit('menu-close'); emit('delete', memo.id)"
           >
             <image :src="menuIcons.delete" class="w-4 h-4 shrink-0" mode="aspectFit" />
-            <text class="text-sm font-medium leading-none" style="color: var(--hm-color-danger);">
+            <text class="text-[15px] font-medium leading-none" style="color: var(--hm-color-danger);">
               删除
             </text>
           </view>
@@ -232,7 +232,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
             @tap.stop="emit('menu-close'); emit('restore', memo.id)"
           >
             <image :src="menuIcons.restore" class="w-4 h-4 shrink-0" mode="aspectFit" />
-            <text class="text-sm font-medium leading-none" style="color: var(--hm-color-brand);">
+            <text class="text-[15px] font-medium leading-none" style="color: var(--hm-color-brand);">
               恢复
             </text>
           </view>
@@ -242,7 +242,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
             @tap.stop="emit('menu-close'); emit('hard-delete', memo.id)"
           >
             <image :src="menuIcons.delete" class="w-4 h-4 shrink-0" mode="aspectFit" />
-            <text class="text-sm font-medium leading-none" style="color: var(--hm-color-danger);">
+            <text class="text-[15px] font-medium leading-none" style="color: var(--hm-color-danger);">
               彻底删除
             </text>
           </view>
@@ -269,7 +269,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
               <text v-if="line.checked" class="text-[10px] text-white font-bold">✓</text>
             </view>
             <text
-              class="text-sm leading-snug break-all flex-1"
+              class="text-[16px] leading-[1.55] break-all flex-1"
               :style="{
                 color: line.checked ? 'var(--hm-text-sub)' : 'var(--hm-text-primary)',
                 textDecoration: line.checked ? 'line-through' : 'none',
@@ -293,7 +293,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
                 background-color: var(--hm-bg-sub);
               "
             >
-              <text class="text-sm leading-snug break-all" style="color: var(--hm-text-secondary);">
+              <text class="text-[16px] leading-[1.55] break-all" style="color: var(--hm-text-secondary);">
                 <text
                   v-for="(seg, sIdx) in line.segments"
                   :key="sIdx"
@@ -306,10 +306,10 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
           </template>
 
           <template v-else-if="line.kind === 'list'">
-            <text class="text-sm leading-snug font-bold shrink-0" style="color: var(--hm-color-brand);">
+            <text class="text-[16px] leading-[1.55] font-bold shrink-0" style="color: var(--hm-color-brand);">
               •
             </text>
-            <text class="text-sm leading-snug break-all flex-1" style="color: var(--hm-text-primary);">
+            <text class="text-[16px] leading-[1.55] break-all flex-1" style="color: var(--hm-text-primary);">
               <text
                 v-for="(seg, sIdx) in line.segments"
                 :key="sIdx"
@@ -332,7 +332,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
 
           <template v-else>
             <text
-              class="text-sm leading-snug break-all"
+              class="text-[16px] leading-[1.55] break-all"
               style="color: var(--hm-text-primary);"
             >
               <text
@@ -356,7 +356,7 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
           <text
             v-for="tag in memo.tags"
             :key="tag"
-            class="text-xs font-medium leading-none"
+            class="text-[13px] font-medium leading-none"
             style="color: var(--hm-color-brand);"
             @tap.stop="emit('select-tag', tag)"
           >
@@ -368,10 +368,10 @@ const handleLineTap = (lineIndex: number, isTodo: boolean) => {
           class="flex items-center gap-0.5 shrink-0"
           style="opacity: 0.72;"
         >
-          <text class="text-[11px] leading-none" style="color: var(--hm-text-muted);">
+          <text class="text-[12px] leading-none" style="color: var(--hm-text-muted);">
             {{ isExpanded ? '收起' : '展开' }}
           </text>
-          <image :src="chevronIcon" class="w-3 h-3" mode="aspectFit" />
+          <image :src="chevronIcon" class="w-3.5 h-3.5" mode="aspectFit" />
         </view>
       </view>
     </view>

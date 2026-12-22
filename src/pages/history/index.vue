@@ -169,18 +169,18 @@ const handleClearTrash = () => {
       <image :src="searchIcon" class="w-4 h-4 mr-2.5 shrink-0" mode="aspectFit" />
       <input
         v-model="searchQuery"
-        class="flex-1 text-sm"
+        class="flex-1 text-[15px]"
         style="color: var(--hm-text-primary);"
         placeholder="搜索想法或 #标签"
         placeholder-style="color: #94A3B8;"
       />
       <view
         v-if="searchQuery"
-        class="h-6 px-2.5 rounded-[8px] flex items-center justify-center shrink-0 mr-1.5"
+        class="h-7 px-2.5 rounded-[8px] flex items-center justify-center shrink-0 mr-1.5"
         style="background-color: var(--hm-color-brand-subtle);"
         @tap.stop="searchQuery = ''"
       >
-        <text class="text-xs font-medium leading-none" style="color: var(--hm-color-brand);">
+        <text class="text-[13px] font-medium leading-none" style="color: var(--hm-color-brand);">
           清除
         </text>
       </view>
@@ -215,7 +215,7 @@ const handleClearTrash = () => {
         @tap.stop="handleSelectTag(tag.name)"
       >
         <text
-          class="text-xs font-medium leading-none"
+          class="text-[13px] font-medium leading-none"
           :style="{
             color: selectedTag === tag.name ? 'var(--hm-color-brand)' : 'var(--hm-text-secondary)',
           }"
@@ -232,7 +232,7 @@ const handleClearTrash = () => {
     >
       <view class="flex items-center justify-between w-full">
         <view
-          class="relative flex-1 py-2.5 text-sm text-center transition-all"
+          class="relative flex-1 py-2.5 text-[15px] text-center transition-all"
           :class="filterMode === 'all' && !selectedTag ? 'font-semibold' : 'font-normal'"
           :style="{ color: filterMode === 'all' && !selectedTag ? 'var(--hm-text-primary)' : 'var(--hm-text-muted)' }"
           @tap="selectMode('all'); selectedTag = null"
@@ -246,7 +246,7 @@ const handleClearTrash = () => {
         </view>
 
         <view
-          class="relative flex-1 py-2.5 text-sm text-center transition-all"
+          class="relative flex-1 py-2.5 text-[15px] text-center transition-all"
           :class="filterMode === 'pinned' ? 'font-semibold' : 'font-normal'"
           :style="{ color: filterMode === 'pinned' ? 'var(--hm-text-primary)' : 'var(--hm-text-muted)' }"
           @tap="selectMode('pinned')"
@@ -260,7 +260,7 @@ const handleClearTrash = () => {
         </view>
 
         <view
-          class="relative flex-1 py-2.5 text-sm text-center transition-all"
+          class="relative flex-1 py-2.5 text-[15px] text-center transition-all"
           :class="filterMode === 'trash' ? 'font-semibold' : 'font-normal'"
           :style="{ color: filterMode === 'trash' ? 'var(--hm-color-danger)' : 'var(--hm-text-muted)' }"
           @tap="selectMode('trash')"
@@ -282,22 +282,22 @@ const handleClearTrash = () => {
       :style="cardStyle"
     >
       <view class="flex items-center gap-2">
-        <text class="text-xs" style="color: var(--hm-text-muted);">标签筛选</text>
+        <text class="text-[13px]" style="color: var(--hm-text-muted);">标签筛选</text>
         <view
-          class="h-6 px-2.5 rounded-[8px] flex items-center justify-center"
+          class="h-7 px-2.5 rounded-[8px] flex items-center justify-center"
           style="background-color: var(--hm-color-brand-subtle);"
         >
-          <text class="text-xs font-medium leading-none" style="color: var(--hm-color-brand);">
+          <text class="text-[13px] font-medium leading-none" style="color: var(--hm-color-brand);">
             #{{ selectedTag }}
           </text>
         </view>
       </view>
       <view
-        class="h-6 px-2.5 rounded-[8px] flex items-center justify-center"
+        class="h-7 px-2.5 rounded-[8px] flex items-center justify-center"
         style="background-color: var(--hm-bg-pill);"
         @tap.stop="selectedTag = null"
       >
-        <text class="text-xs font-medium leading-none" style="color: var(--hm-text-secondary);">
+        <text class="text-[13px] font-medium leading-none" style="color: var(--hm-text-secondary);">
           取消
         </text>
       </view>
@@ -309,15 +309,15 @@ const handleClearTrash = () => {
       class="flex items-center justify-between px-4 py-3 mb-3 rounded-[12px]"
       :style="cardStyle"
     >
-      <text class="text-xs" style="color: var(--hm-text-muted);">
+      <text class="text-[13px]" style="color: var(--hm-text-muted);">
         共 {{ trashCount }} 条 · 保留 30 天后自动清理
       </text>
       <view
-        class="h-7 px-3 rounded-[8px] flex items-center justify-center shrink-0"
+        class="h-8 px-3 rounded-[8px] flex items-center justify-center shrink-0"
         style="background-color: rgba(239, 68, 68, 0.1);"
         @tap="handleClearTrash"
       >
-        <text class="text-xs font-medium leading-none" style="color: var(--hm-color-danger);">
+        <text class="text-[13px] font-medium leading-none" style="color: var(--hm-color-danger);">
           清空回收站
         </text>
       </view>
@@ -347,7 +347,7 @@ const handleClearTrash = () => {
     <!-- 空状态（极简纯净展示） -->
     <view v-else class="flex-1 flex flex-col items-center justify-center py-24 text-center">
       <image :src="emptyIcon" class="w-16 h-16 mb-3" mode="aspectFit" />
-      <text class="text-sm font-medium" style="color: var(--hm-text-sub);">
+      <text class="text-[15px] font-medium" style="color: var(--hm-text-sub);">
         {{ filterMode === 'trash' ? '回收站为空' : '暂无记录' }}
       </text>
     </view>
