@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="page-title">随手笺记 · HandyMemo | 极简 · 开源 · 本地优先的随手笔记微信小程序</title>
+  <meta name="description" id="page-desc" content="随手笺记 (HandyMemo) 是一款极简、克制、本地优先的随手笔记微信小程序。零广告、免登录、打开即记，支持富文本、手绘涂鸦、离线天气、Markdown 导出及可选云端同步与图床。" />
+  <meta name="keywords" content="随手笺记,HandyMemo,随手记,备忘录小程序,Markdown笔记,本地优先,开源笔记,手绘便签" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" id="og-title" content="随手笺记 · HandyMemo - 极简开源随手笔记小程序" />
+  <meta property="og:description" id="og-desc" content="开源 · 零广告 · 免登录 · 本地优先 · 打开即记。" />
+  <meta property="og:image" content="images/share-cover.jpg" />
+  <meta property="og:type" content="website" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="images/logo-blue-white.png" />
+
+  <!-- 免费商用字体 (OFL): 思源宋体 + 思源黑体 + Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Theme Init Script (Prevent Dark Mode Flash) -->
+  <script>
+    if (localStorage.getItem('handymemo_theme') === 'dark' || (!localStorage.getItem('handymemo_theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            paper: {
+              50: '#FDFDFC',
+              100: '#FAF9F5',
+              200: '#F4F2EC',
+              300: '#E9E6DE',
+              400: '#D6D2C6',
+              border: '#E7E4DC',
+            },
+            darkbg: {
+              DEFAULT: '#09090B',
+              card: '#18181B',
+              surface: '#202024',
+              border: 'rgba(255, 255, 255, 0.09)',
+              hover: '#27272A',
+            },
+            ink: {
+              DEFAULT: '#18181A',
+              pure: '#0F172A',
+              secondary: '#475569',
+              muted: '#64748B',
+              light: '#94A3B8',
+            },
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              500: '#2B82F6',
+              600: '#2563EB',
+              900: '#1E3A8A',
+            }
+          },
+          fontFamily: {
+            serif: ['"Noto Serif SC"', '"Songti SC"', 'STSong', 'serif'],
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans SC"', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          boxShadow: {
+            'paper': '0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.06)',
+            'paper-hover': '0 2px 6px rgba(15, 23, 42, 0.06), 0 16px 36px -6px rgba(15, 23, 42, 0.1)',
+            'card-lift': '0 1px 2px rgba(0, 0, 0, 0.05), 0 20px 40px -15px rgba(15, 23, 42, 0.12)',
+            'dark-float': 'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 28px rgba(0, 0, 0, 0.48)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF9F6;
+      background-image: radial-gradient(#E8E5DD 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    html.dark body {
+      background-color: #09090B;
+      background-image: radial-gradient(#1D1D22 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
+    }
+    .index-rule {
+      background-image: linear-gradient(to right, transparent, rgba(100, 116, 139, 0.25) 20%, rgba(100, 116, 139, 0.25) 80%, transparent);
+    }
+    html.dark .index-rule {
+      background-image: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.12) 20%, rgba(255, 255, 255, 0.12) 80%, transparent);
+    }
+  </style>
+</head>
+<body class="text-ink dark:text-zinc-200 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-[#FAF9F6]/90 dark:bg-[#09090B]/90 border-b border-paper-border dark:border-darkbg-border transition-colors">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+      <!-- Logo + Title -->
+      <a href="#" class="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+        <img src="images/logo-blue-white.png" alt="HandyMemo Logo" class="w-8 h-8 rounded-xl shadow-sm border border-stone-200/80 dark:border-zinc-700 group-hover:scale-105 transition-transform" />
+        <div class="flex items-center gap-2">
+          <span class="font-serif font-bold text-base sm:text-lg tracking-tight text-ink-pure dark:text-white">
+            随手笺记
+          </span>
+          <span class="font-sans text-[11px] text-ink-muted dark:text-zinc-400 bg-paper-200 dark:bg-darkbg-surface border border-paper-border dark:border-darkbg-border px-2 py-0.5 rounded-full font-medium hidden sm:inline">
+            HandyMemo
+          </span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-ink-secondary dark:text-zinc-400">
+        <a href="#features" class="hover:text-ink-pure dark:hover:text-white transition" data-i18n="nav_features">克制设计</a>
+        <a href="#sync" class="hover:text-ink-pure dark:hover:text-white transition" data-i18n="nav_sync">同步与图床</a>
+        <a href="#qrcode" class="hover:text-ink-pure dark:hover:text-white transition" data-i18n="nav_try">立即体验</a>
+        <a href="BRAND.md" class="hover:text-ink-pure dark:hover:text-white transition" data-i18n="nav_brand">视觉规范</a>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="lang-btn" onclick="toggleLanguage()" title="切换语言 / Switch Language" aria-label="切换语言"
+                class="h-9 px-2.5 flex items-center justify-center rounded-full bg-white dark:bg-darkbg-card hover:bg-paper-100 dark:hover:bg-darkbg-hover text-ink-pure dark:text-zinc-200 border border-paper-border dark:border-darkbg-border shadow-sm text-xs font-mono font-semibold transition">
+          <span id="lang-text">EN</span>
+        </button>
+
+        <button id="theme-btn" onclick="toggleTheme()" title="切换深浅色 / Switch Theme" aria-label="切换深浅色"
+                class="w-9 h-9 flex items-center justify-center rounded-full bg-white dark:bg-darkbg-card hover:bg-paper-100 dark:hover:bg-darkbg-hover text-ink-pure dark:text-zinc-200 border border-paper-border dark:border-darkbg-border shadow-sm transition">
+          <svg class="w-4 h-4 fill-current hidden dark:block" viewBox="0 0 24 24"><path d="M12 18C8.686 18 6 15.314 6 12s2.686-6 6-6 6 2.686 6 6-2.686 6-6 6zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zM19.071 3.515l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></svg>
+          <svg class="w-4 h-4 fill-current block dark:hidden" viewBox="0 0 24 24"><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7z"/></svg>
+        </button>
+
+        <a href="https://github.com/lanzm/HandyMemo" target="_blank" rel="noopener noreferrer"
+           title="GitHub 源码" aria-label="GitHub 仓库"
+           class="w-9 h-9 flex items-center justify-center rounded-full bg-white dark:bg-darkbg-card hover:bg-paper-100 dark:hover:bg-darkbg-hover text-ink-secondary dark:text-zinc-300 hover:text-ink-pure dark:hover:text-white border border-paper-border dark:border-darkbg-border shadow-sm transition">
+          <svg class="w-[18px] h-[18px] fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        </a>
+
+        <a href="#qrcode" title="微信扫码使用小程序" aria-label="微信扫码使用小程序"
+           class="w-9 h-9 flex items-center justify-center rounded-full bg-white dark:bg-darkbg-card hover:bg-paper-100 dark:hover:bg-darkbg-hover text-[#07C160] hover:text-[#06AD56] border border-paper-border dark:border-darkbg-border shadow-sm transition">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8.691 2.188C3.891 2.188 0 5.478 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-5.522 2.658-6.983 1.378-.804 2.96-1.144 4.508-1.037-.803-3.79-4.22-6.608-7.967-6.608zm-2.42 4.195a1.206 1.206 0 1 1 0 2.412 1.206 1.206 0 0 1 0-2.412zm5.405 0a1.206 1.206 0 1 1 0 2.412 1.206 1.206 0 0 1 0-2.412zm4.185 3.864c-3.954 0-7.16 2.71-7.16 6.052 0 3.344 3.206 6.054 7.16 6.054.764 0 1.503-.105 2.197-.294a.715.715 0 0 1 .593.082l1.574.921a.27.27 0 0 0 .138.045c.133 0 .24-.11.24-.245 0-.06-.024-.118-.04-.176l-.323-1.224a.488.488 0 0 1 .176-.55c1.514-1.113 2.48-2.76 2.48-4.61 0-3.343-3.206-6.053-7.16-6.053zm-2.074 3.473a.998.998 0 1 1 0 1.996.998.998 0 0 1 0-1.996zm4.47 0a.998.998 0 1 1 0 1.996.998.998 0 0 1 0-1.996z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1">
+
+    <!-- Hero -->
+    <section class="pt-12 pb-16 md:pt-20 md:pb-24">
+      <div class="max-w-5xl mx-auto px-4 sm:px-8">
+
+        <!-- Category Pill -->
+        <div class="flex justify-center mb-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-stone-100 dark:bg-darkbg-card border border-stone-200/90 dark:border-darkbg-border text-xs text-ink-secondary dark:text-zinc-300 tracking-wide">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
+            <span data-i18n="hero_pill">开源 · 本地优先 · 零商业广告 · 打开即记</span>
+          </div>
+        </div>
+
+        <!-- Headline -->
+        <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-14">
+          <h1 id="hero-title" class="text-3xl sm:text-5xl font-serif font-semibold tracking-tight text-ink-pure dark:text-white leading-[1.25] mb-5">
+            把想法留在当下，<br />
+            <span class="font-serif font-normal text-stone-600 dark:text-zinc-400">打开就是一张安静的便签。</span>
+          </h1>
+          <p id="hero-sub" class="text-sm sm:text-base text-ink-secondary dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+            告别臃肿的云端同步弹窗与社交信息流。<br class="hidden sm:block" />
+            纯本地优先存储，支持富文本、手绘涂鸦与 Markdown 通用格式导出，随时随地轻巧记录。
+          </p>
+        </div>
+
+        <!-- Showcase: Dual Real-Device GIF Mockups -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-center justify-center max-w-3xl mx-auto mb-12">
+
+          <!-- Device 1: 首页记录与编辑 -->
+          <div class="flex flex-col items-center">
+            <div class="relative w-full max-w-[280px]">
+              <div class="absolute -inset-2 bg-stone-300/40 dark:bg-black/60 rounded-[2.8rem] blur-xl -z-10"></div>
+              <div class="bg-[#F3F2ED] dark:bg-darkbg-card p-3 rounded-[2.8rem] border border-stone-300/80 dark:border-darkbg-border shadow-card-lift dark:shadow-dark-float">
+                <div class="overflow-hidden rounded-[2.1rem] bg-white dark:bg-[#09090B] shadow-inner aspect-[280/609]">
+                  <img src="images/demo-editor.gif" alt="随手笺记 首页记录与编辑演示" class="w-full h-full object-cover block" />
+                </div>
+              </div>
+              <div class="text-center mt-3 text-xs text-ink-muted dark:text-zinc-400 flex items-center justify-center gap-1.5">
+                <span class="text-stone-400 dark:text-zinc-600">❖</span>
+                <span data-i18n="hero_dev1_caption">打开即记 · 灵动胶囊与富文本编辑</span>
+                <span class="text-stone-400 dark:text-zinc-600">❖</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Device 2: 设置与主题 -->
+          <div class="flex flex-col items-center">
+            <div class="relative w-full max-w-[280px]">
+              <div class="absolute -inset-2 bg-stone-300/40 dark:bg-black/60 rounded-[2.8rem] blur-xl -z-10"></div>
+              <div class="bg-[#F3F2ED] dark:bg-darkbg-card p-3 rounded-[2.8rem] border border-stone-300/80 dark:border-darkbg-border shadow-card-lift dark:shadow-dark-float">
+                <div class="overflow-hidden rounded-[2.1rem] bg-white dark:bg-[#09090B] shadow-inner aspect-[280/603]">
+                  <img src="images/demo-settings.gif" alt="随手笺记 设置与深浅色主题演示" class="w-full h-full object-cover block" />
+                </div>
+              </div>
+              <div class="text-center mt-3 text-xs text-ink-muted dark:text-zinc-400 flex items-center justify-center gap-1.5">
+                <span class="text-stone-400 dark:text-zinc-600">❖</span>
+                <span data-i18n="hero_dev2_caption">设置面板 · 深浅色与同步图床配置</span>
+                <span class="text-stone-400 dark:text-zinc-600">❖</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- QR Code Card -->
+        <div id="qrcode" class="max-w-2xl mx-auto">
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border rounded-3xl p-6 sm:p-7 shadow-paper dark:shadow-dark-float flex flex-col sm:flex-row items-center gap-6 group hover:shadow-paper-hover transition-all">
+
+            <div class="p-3 bg-paper-100 dark:bg-white rounded-2xl border border-paper-border dark:border-stone-200 shrink-0 shadow-sm group-hover:scale-[1.02] transition-transform">
+              <img src="images/wechat-mp-qrcode.jpg" alt="随手笺记 微信小程序码" class="w-32 h-32 sm:w-36 sm:h-36 rounded-xl object-contain block mix-blend-multiply" />
+            </div>
+
+            <div class="flex-1 text-center sm:text-left">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-brand-600 dark:text-blue-400 text-[11px] font-medium mb-2 border border-blue-200/80 dark:border-blue-500/25">
+                <span class="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span>
+                <span data-i18n="card_pill">扫码即记 · 免登录</span>
+              </div>
+              <h3 class="text-lg sm:text-xl font-serif font-semibold text-ink-pure dark:text-white mb-1.5" data-i18n="card_title">随手笺记 · 微信小程序</h3>
+              <p class="text-xs sm:text-sm text-ink-secondary dark:text-zinc-400 leading-relaxed mb-3.5" data-i18n="card_desc">
+                零商业广告，免登录注册，数据本地优先，随时记下此刻想法。
+              </p>
+
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-xs text-ink-muted dark:text-zinc-400 font-mono">
+                <span data-i18n="badge_local">本地优先</span>
+                <span>•</span>
+                <span data-i18n="badge_md">Markdown 导出</span>
+                <span>•</span>
+                <span data-i18n="badge_mit">MIT 开源</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="max-w-4xl mx-auto h-px index-rule my-4"></div>
+
+    <!-- 6 Features -->
+    <section id="features" class="py-16 md:py-20">
+      <div class="max-w-5xl mx-auto px-4 sm:px-8">
+
+        <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
+          <span class="text-xs font-mono uppercase tracking-widest text-brand-600 dark:text-blue-400 font-semibold mb-2 block" data-i18n="feat_kicker">Designed with Restraint</span>
+          <h2 class="text-2xl sm:text-3xl font-serif font-semibold text-ink-pure dark:text-white tracking-tight" data-i18n="feat_title">为专注记录而生的 6 项克制设计</h2>
+          <p class="text-sm text-ink-muted dark:text-zinc-400 mt-2.5" data-i18n="feat_sub">去掉打扰与冗余，把空间完全留给你的文字与灵感。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border p-6 rounded-2xl shadow-paper dark:shadow-dark-float hover:shadow-paper-hover transition-all">
+            <div class="text-xs font-mono text-brand-600 dark:text-blue-400 font-bold mb-3">01 / INSTANT</div>
+            <h3 class="text-base sm:text-lg font-serif font-semibold text-ink-pure dark:text-white mb-2" data-i18n="f1_title">打开即记，零广告</h3>
+            <p class="text-xs sm:text-sm text-ink-secondary dark:text-zinc-400 leading-relaxed" data-i18n="f1_desc">
+              没有开屏广告，不强制登录注册。首页大日期画幅与居中灵动胶囊岛，抬手就能记下此刻想法。
+            </p>
+          </div>
+
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border p-6 rounded-2xl shadow-paper dark:shadow-dark-float hover:shadow-paper-hover transition-all">
+            <div class="text-xs font-mono text-brand-600 dark:text-blue-400 font-bold mb-3">02 / RICH TEXT</div>
+            <h3 class="text-base sm:text-lg font-serif font-semibold text-ink-pure dark:text-white mb-2" data-i18n="f2_title">富文本与手绘涂鸦</h3>
+            <p class="text-xs sm:text-sm text-ink-secondary dark:text-zinc-400 leading-relaxed" data-i18n="f2_desc">
+              支持加粗、斜体、下划线、删除线、标题与引用，内置手绘涂鸦板，以及图片、标签、链接原位插入面板。
+            </p>
+          </div>
+
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border p-6 rounded-2xl shadow-paper dark:shadow-dark-float hover:shadow-paper-hover transition-all">
+            <div class="text-xs font-mono text-brand-600 dark:text-blue-400 font-bold mb-3">03 / WEATHER</div>
+            <h3 class="text-base sm:text-lg font-serif font-semibold text-ink-pure dark:text-white mb-2" data-i18n="f3_title">离线省市区天气</h3>
+            <p class="text-xs sm:text-sm text-ink-secondary dark:text-zinc-400 leading-relaxed" data-i18n="f3_desc">
+              内置 3,237 条省市区坐标数据，无需申请定位权限，轻选省市区即可在首页与编辑态展示当前天气。
+            </p>
+          </div>
+
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border p-6 rounded-2xl shadow-paper dark:shadow-dark-float hover:shadow-paper-hover transition-all">
+            <div class="text-xs font-mono text-brand-600 dark:text-blue-400 font-bold mb-3">04 / ORGANIZE</div>
+            <h3 class="text-base sm:text-lg font-serif font-semibold text-ink-pure dark:text-white mb-2" data-i18n="f4_title">清爽的记录管理</h3>
+            <p class="text-xs sm:text-sm text-ink-secondary dark:text-zinc-400 leading-relaxed" data-i18n="f4_desc">
+              全部 / 置顶 / 回收站三栏分类，支持关键词与 #标签 筛选，浮层操作防误触，回收站保留 30 天。
+            </p>
+          </div>
+
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border p-6 rounded-2xl shadow-paper dark:shadow-dark-float hover:shadow-paper-hover transition-all">
+            <div class="text-xs font-mono text-brand-600 dark:text-blue-400 font-bold mb-3">05 / PORTABLE</div>
+            <h3 class="text-base sm:text-lg font-serif font-semibold text-ink-pure dark:text-white mb-2" data-i18n="f5_title">通用 Markdown 导出</h3>
+            <p class="text-xs sm:text-sm text-ink-secondary dark:text-zinc-400 leading-relaxed" data-i18n="f5_desc">
+              内容可一键复制或导出为通用 Markdown 格式，随时迁入 Obsidian、Notion 或任何本地文本工具。
+            </p>
+          </div>
+
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border p-6 rounded-2xl shadow-paper dark:shadow-dark-float hover:shadow-paper-hover transition-all">
+            <div class="text-xs font-mono text-brand-600 dark:text-blue-400 font-bold mb-3">06 / THEME</div>
+            <h3 class="text-base sm:text-lg font-serif font-semibold text-ink-pure dark:text-white mb-2" data-i18n="f6_title">精致浅深双色主题</h3>
+            <p class="text-xs sm:text-sm text-ink-secondary dark:text-zinc-400 leading-relaxed" data-i18n="f6_desc">
+              浅色清爽纸感，深色阶梯底色搭配极细微高光描边，白天夜晚长时间阅读与写作都舒适耐看。
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="max-w-4xl mx-auto h-px index-rule my-4"></div>
+
+    <!-- Sync & Image Host -->
+    <section id="sync" class="py-16 md:py-20">
+      <div class="max-w-4xl mx-auto px-4 sm:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          <span class="text-xs font-mono uppercase tracking-widest text-brand-600 dark:text-blue-400 font-semibold mb-2 block" data-i18n="sync_kicker">Own Your Data</span>
+          <h2 class="text-2xl sm:text-3xl font-serif font-semibold text-ink-pure dark:text-white tracking-tight" data-i18n="sync_title">默认纯本地，也支持自带云端</h2>
+          <p class="text-sm text-ink-muted dark:text-zinc-400 mt-2.5" data-i18n="sync_sub">无需依赖任何第三方托管服务器，按需自由选择同步与图床方案。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border rounded-2xl p-6 shadow-paper dark:shadow-dark-float">
+            <h3 class="text-base font-serif font-semibold text-ink-pure dark:text-white mb-3" data-i18n="sync_card1_title">数据同步</h3>
+            <ul class="space-y-2 text-sm text-ink-secondary dark:text-zinc-400">
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span><span data-i18n="sync_c1_i1">仅本地存储（默认推荐，零配置）</span></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span><span data-i18n="sync_c1_i2">Memos 自托管服务对接</span></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span><span data-i18n="sync_c1_i3">WebDAV 协议同步（坚果云 / 自建）</span></li>
+            </ul>
+          </div>
+
+          <div class="bg-white dark:bg-darkbg-card border border-paper-border dark:border-darkbg-border rounded-2xl p-6 shadow-paper dark:shadow-dark-float">
+            <h3 class="text-base font-serif font-semibold text-ink-pure dark:text-white mb-3" data-i18n="sync_card2_title">图床服务</h3>
+            <ul class="space-y-2 text-sm text-ink-secondary dark:text-zinc-400">
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span><span data-i18n="sync_c2_i1">仅本地持久存储（默认，不丢图）</span></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span><span data-i18n="sync_c2_i2">复用 Memos 附件接口上传</span></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span><span data-i18n="sync_c2_i3">SM.MS 图床或自定义上传接口</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-paper-border dark:border-darkbg-border py-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-muted dark:text-zinc-500">
+      <div class="flex items-center gap-2">
+        <img src="images/logo-blue-white.png" alt="HandyMemo" class="w-5 h-5 rounded-md" />
+        <span>随手笺记 · HandyMemo</span>
+        <span class="opacity-40">|</span>
+        <span>MIT License</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="BRAND.md" class="hover:text-ink-pure dark:hover:text-zinc-200 transition" data-i18n="foot_brand">品牌资产</a>
+        <a href="https://github.com/lanzm/HandyMemo" target="_blank" rel="noopener noreferrer" class="hover:text-ink-pure dark:hover:text-zinc-200 transition">GitHub</a>
+        <a href="https://github.com/lanzm/HandyCards" target="_blank" rel="noopener noreferrer" class="hover:text-ink-pure dark:hover:text-zinc-200 transition" data-i18n="foot_cards">随手词卡</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const I18N = {
+      zh: {
+        nav_features: '克制设计',
+        nav_sync: '同步与图床',
+        nav_try: '立即体验',
+        nav_brand: '视觉规范',
+        hero_pill: '开源 · 本地优先 · 零商业广告 · 打开即记',
+        hero_title: '把想法留在当下，<br /><span class="font-serif font-normal text-stone-600 dark:text-zinc-400">打开就是一张安静的便签。</span>',
+        hero_sub: '告别臃肿的云端同步弹窗与社交信息流。<br class="hidden sm:block" />纯本地优先存储，支持富文本、手绘涂鸦与 Markdown 通用格式导出，随时随地轻巧记录。',
+        hero_dev1_caption: '打开即记 · 灵动胶囊与富文本编辑',
+        hero_dev2_caption: '设置面板 · 深浅色与同步图床配置',
+        mock_placeholder: '记下此刻想法...',
+        mock_list_title: '全部记录',
+        mock_search: '搜索想法或 #标签',
+        mock_tab_all: '全部 12',
+        mock_tab_pin: '置顶',
+        mock_tab_trash: '回收站',
+        mock_t1: '刚刚',
+        mock_t2: '2 小时前',
+        mock_t3: '昨天',
+        mock_pinned: '置顶',
+        mock_c1: '周末去书店翻完那本设计散文，顺手记几句喜欢的段落。',
+        mock_c2: '下周迭代目标：把导出 Markdown 和 WebDAV 备份流程再精简一步。',
+        mock_c3: '冷萃咖啡加一点气泡水和青柠片，下午写作刚好。',
+        card_pill: '扫码即记 · 免登录',
+        card_title: '随手笺记 · 微信小程序',
+        card_desc: '零商业广告，免登录注册，数据本地优先，随时记下此刻想法。',
+        badge_local: '本地优先',
+        badge_md: 'Markdown 导出',
+        badge_mit: 'MIT 开源',
+        feat_kicker: 'Designed with Restraint',
+        feat_title: '为专注记录而生的 6 项克制设计',
+        feat_sub: '去掉打扰与冗余，把空间完全留给你的文字与灵感。',
+        f1_title: '打开即记，零广告',
+        f1_desc: '没有开屏广告，不强制登录注册。首页大日期画幅与居中灵动胶囊岛，抬手就能记下此刻想法。',
+        f2_title: '富文本与手绘涂鸦',
+        f2_desc: '支持加粗、斜体、下划线、删除线、标题与引用，内置手绘涂鸦板，以及图片、标签、链接原位插入面板。',
+        f3_title: '离线省市区天气',
+        f3_desc: '内置 3,237 条省市区坐标数据，无需申请定位权限，轻选省市区即可在首页与编辑态展示当前天气。',
+        f4_title: '清爽的记录管理',
+        f4_desc: '全部 / 置顶 / 回收站三栏分类，支持关键词与 #标签 筛选，浮层操作防误触，回收站保留 30 天。',
+        f5_title: '通用 Markdown 导出',
+        f5_desc: '内容可一键复制或导出为通用 Markdown 格式，随时迁入 Obsidian、Notion 或任何本地文本工具。',
+        f6_title: '精致浅深双色主题',
+        f6_desc: '浅色清爽纸感，深色阶梯底色搭配极细微高光描边，白天夜晚长时间阅读与写作都舒适耐看。',
+        sync_kicker: 'Own Your Data',
+        sync_title: '默认纯本地，也支持自带云端',
+        sync_sub: '无需依赖任何第三方托管服务器，按需自由选择同步与图床方案。',
+        sync_card1_title: '数据同步',
+        sync_c1_i1: '仅本地存储（默认推荐，零配置）',
+        sync_c1_i2: 'Memos 自托管服务对接',
+        sync_c1_i3: 'WebDAV 协议同步（坚果云 / 自建）',
+        sync_card2_title: '图床服务',
+        sync_c2_i1: '仅本地持久存储（默认，不丢图）',
+        sync_c2_i2: '复用 Memos 附件接口上传',
+        sync_c2_i3: 'SM.MS 图床或自定义上传接口',
+        foot_brand: '品牌资产',
+        foot_cards: '随手词卡',
+      },
+      en: {
+        nav_features: 'Design',
+        nav_sync: 'Sync & Host',
+        nav_try: 'Try It',
+        nav_brand: 'Brand',
+        hero_pill: 'Open Source · Local-First · Ad-Free · Instant',
+        hero_title: 'Capture thoughts now,<br /><span class="font-serif font-normal text-stone-600 dark:text-zinc-400">open straight into a quiet note.</span>',
+        hero_sub: 'No bloated feeds, no forced sign-ups.<br class="hidden sm:block" />Local-first storage with rich text, sketching, Markdown export, and optional BYO sync.',
+        hero_dev1_caption: 'Open & Write · Floating Pill & Rich Text',
+        hero_dev2_caption: 'Settings · Theme, Sync & Image Host',
+        mock_placeholder: 'Jot down a thought...',
+        mock_list_title: 'All Notes',
+        mock_search: 'Search notes or #tags',
+        mock_tab_all: 'All 12',
+        mock_tab_pin: 'Pinned',
+        mock_tab_trash: 'Trash',
+        mock_t1: 'Just now',
+        mock_t2: '2h ago',
+        mock_t3: 'Yesterday',
+        mock_pinned: 'Pinned',
+        mock_c1: 'Flipped through a design essay book at the bookstore and saved a few favorite lines.',
+        mock_c2: 'Next sprint: streamline Markdown export and WebDAV backup.',
+        mock_c3: 'Cold brew with sparkling water and lime — great for afternoon writing.',
+        card_pill: 'Scan to Use · No Login',
+        card_title: 'HandyMemo · WeChat Mini Program',
+        card_desc: 'Zero ads, no account required, local-first notes whenever inspiration strikes.',
+        badge_local: 'Local-First',
+        badge_md: 'Markdown Export',
+        badge_mit: 'MIT License',
+        feat_kicker: 'Designed with Restraint',
+        feat_title: '6 Thoughtful Choices for Focused Writing',
+        feat_sub: 'Strip away clutter and leave every pixel for your thoughts.',
+        f1_title: 'Open & Write, Ad-Free',
+        f1_desc: 'No splash ads, no sign-in walls. An editorial date header and floating pill island keep writing effortless.',
+        f2_title: 'Rich Text & Sketching',
+        f2_desc: 'Bold, italic, underline, strike, headings, quotes, built-in sketch pad, plus inline image, tag, and link panels.',
+        f3_title: 'Offline City Weather',
+        f3_desc: 'Built-in 3,237 district coordinates display current weather without requesting GPS location permission.',
+        f4_title: 'Clean Note Management',
+        f4_desc: 'All / Pinned / Trash tabs, keyword & #tag filters, popover menus, and 30-day trash retention.',
+        f5_title: 'Portable Markdown',
+        f5_desc: 'One-tap copy or export in standard Markdown so you can move seamlessly to Obsidian or Notion.',
+        f6_title: 'Crafted Light & Dark Modes',
+        f6_desc: 'Airy paper light mode and layered obsidian dark mode with subtle top edge highlights.',
+        sync_kicker: 'Own Your Data',
+        sync_title: 'Local by Default, Cloud on Your Terms',
+        sync_sub: 'Zero vendor lock-in. Pick the sync backend and image host you prefer.',
+        sync_card1_title: 'Data Sync',
+        sync_c1_i1: 'Local storage only (default, zero setup)',
+        sync_c1_i2: 'Self-hosted Memos integration',
+        sync_c1_i3: 'WebDAV sync (Jianguoyun / self-hosted)',
+        sync_card2_title: 'Image Host',
+        sync_c2_i1: 'Local persistent storage (default)',
+        sync_c2_i2: 'Reuse Memos attachment endpoint',
+        sync_c2_i3: 'SM.MS or custom upload API',
+        foot_brand: 'Brand Assets',
+        foot_cards: 'HandyCards',
+      }
+    };
+
+    let currentLang = localStorage.getItem('handymemo_lang') || 'zh';
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('handymemo_lang', lang);
+      const dict = I18N[lang];
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.getElementById('lang-text').textContent = lang === 'zh' ? 'EN' : '中';
+      document.getElementById('hero-title').innerHTML = dict.hero_title;
+      document.getElementById('hero-sub').innerHTML = dict.hero_sub;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    function toggleLanguage() {
+      applyLanguage(currentLang === 'zh' ? 'en' : 'zh');
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('handymemo_theme', isDark ? 'dark' : 'light');
+    }
+
+    if (currentLang === 'en') applyLanguage('en');
+  </script>
+</body>
+</html>

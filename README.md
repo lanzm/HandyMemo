@@ -9,6 +9,7 @@
 <sub>一款专注极简、克制优雅的本地优先灵感与记录微信小程序</sub>
 
 <p align="center">
+  <a href="https://lanzm.github.io/HandyMemo/"><img src="https://img.shields.io/badge/Website-Official%20Site-2563eb?style=flat-square" /></a>
   <a href="https://mp.weixin.qq.com/"><img src="https://img.shields.io/badge/Platform-WeChat%20MiniProgram-07C160?style=flat-square&logo=wechat&logoColor=white" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" /></a>
   <a href="docs/BRAND.md"><img src="https://img.shields.io/badge/Brand-Design%20Assets-8250df?style=flat-square" /></a>
@@ -30,6 +31,17 @@
 - ☁️ **可选云端同步与图床**：默认纯本地存储，同时开放用户自选配置：
   - **数据同步**：无（仅本地） / Memos / WebDAV
   - **图床服务**：仅本地持久存储 / Memos 附件 / SM.MS / 自定义接口
+
+---
+
+## 📱 界面与操作演示
+
+<div align="center">
+  <img src="docs/images/demo-editor.gif" width="280" alt="随手笺记 首页记录与编辑演示" style="border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); margin: 8px;" />
+  <img src="docs/images/demo-settings.gif" width="280" alt="随手笺记 设置与深浅色主题演示" style="border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); margin: 8px;" />
+  <br/>
+  <sub><b>左：打开即记与富文本工具栏 &nbsp;&nbsp;|&nbsp;&nbsp; 右：设置面板、深浅色与同步配置</b></sub>
+</div>
 
 ---
 
