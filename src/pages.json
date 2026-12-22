@@ -3,7 +3,7 @@
     {
       "path": "pages/index/index",
       "style": {
-        "navigationBarTitleText": "随手记"
+        "navigationBarTitleText": "随手笺记"
       }
     },
     {
@@ -17,11 +17,23 @@
       "style": {
         "navigationBarTitleText": "设置"
       }
+    },
+    {
+      "path": "pages/sync-config/index",
+      "style": {
+        "navigationBarTitleText": "数据同步"
+      }
+    },
+    {
+      "path": "pages/image-host/index",
+      "style": {
+        "navigationBarTitleText": "图床服务"
+      }
     }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "@navigationBarTextStyle",
-    "navigationBarTitleText": "随手记",
+    "navigationBarTitleText": "随手笺记",
     "navigationBarBackgroundColor": "@navigationBarBackgroundColor",
     "backgroundColor": "@backgroundColor"
   }

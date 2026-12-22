@@ -4,6 +4,7 @@ const TAG_REGEX = /(?:^|\s)#([^\s#.,!?;:，。！？；：()（）[\]【】]+)/g
 const TODO_LINE_REGEX = /^(\s*[-*]\s+\[)([ xX])(\]\s*)(.*)$/;
 const QUOTE_LINE_REGEX = /^\s*>\s?(.*)$/;
 const LIST_LINE_REGEX = /^\s*[-*]\s+(.*)$/;
+const IMAGE_LINE_REGEX = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
 const INLINE_FORMAT_REGEX = /\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`/g;
 
 /**
@@ -58,6 +59,19 @@ export function extractTags(content: string): string[] {
 export function parseMemoLines(content: string): ParsedLine[] {
   const lines = content.split(/\r?\n/);
   return lines.map((raw, index) => {
+    const imageMatch = IMAGE_LINE_REGEX.exec(raw);
+    if (imageMatch) {
+      return {
+        index,
+        raw,
+        kind: 'image',
+        checked: false,
+        text: imageMatch[1] ?? '',
+        imageUrl: imageMatch[2] ?? '',
+        segments: [],
+      };
+    }
+
     const todoMatch = TODO_LINE_REGEX.exec(raw);
     if (todoMatch) {
       const text = todoMatch[4] ?? '';
@@ -237,6 +251,15 @@ export function markdownToEditorHtml(md: string): string {
   const parts: string[] = [];
 
   for (const raw of lines) {
+    const imageMatch = IMAGE_LINE_REGEX.exec(raw);
+    if (imageMatch) {
+      const src = imageMatch[2] ?? '';
+      if (src) {
+        parts.push(`<p><img src="${src}" /></p>`);
+        continue;
+      }
+    }
+
     const todoMatch = TODO_LINE_REGEX.exec(raw);
     if (todoMatch) {
       const checked = todoMatch[2].toLowerCase() === 'x';

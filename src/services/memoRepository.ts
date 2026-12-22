@@ -44,6 +44,15 @@ function sortActive(items: MemoItem[]): MemoItem[] {
   });
 }
 
+export const TRASH_RETENTION_DAYS = 30;
+const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+export function getTrashRemainingDays(deletedAt?: number): number {
+  if (!deletedAt) return TRASH_RETENTION_DAYS;
+  const remainingMs = deletedAt + TRASH_RETENTION_MS - Date.now();
+  return Math.max(0, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+}
+
 /**
  * 数据仓储层：统一收口所有持久化操作，后续接入云同步/Adapter 时只改此处
  */
@@ -53,7 +62,15 @@ export const memoRepository = {
   },
 
   listTrash(): MemoItem[] {
-    return readAllRaw()
+    const all = readAllRaw();
+    const now = Date.now();
+    const valid = all.filter(
+      (item) => !item.deletedAt || now - item.deletedAt < TRASH_RETENTION_MS
+    );
+    if (valid.length !== all.length) {
+      writeAllRaw(valid);
+    }
+    return valid
       .filter((item) => Boolean(item.deletedAt))
       .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
   },

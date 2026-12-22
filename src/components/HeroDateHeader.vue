@@ -102,6 +102,12 @@ const weatherIconUrl = computed(() => {
           >
             {{ timeText }}
           </text>
+          <template v-if="weather">
+            <image :src="weatherIconUrl" class="w-[13px] h-[13px] shrink-0" mode="aspectFit" />
+            <text class="text-[11px] font-normal" style="color: var(--hm-text-muted);">
+              {{ weather.label }} {{ weather.temperature }}°C
+            </text>
+          </template>
         </view>
       </view>
     </view>

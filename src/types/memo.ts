@@ -32,10 +32,11 @@ export interface InlineSegment {
 export interface ParsedLine {
   index: number;
   raw: string;
-  kind: 'todo' | 'quote' | 'list' | 'text';
+  kind: 'todo' | 'quote' | 'list' | 'image' | 'text';
   checked: boolean;
   text: string;
+  imageUrl?: string;
   segments: InlineSegment[];
 }
 
-export type MemoFilterMode = 'all' | 'todo' | 'pinned' | 'trash';
+export type MemoFilterMode = 'all' | 'pinned' | 'trash';

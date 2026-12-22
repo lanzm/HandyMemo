@@ -1,7 +1,7 @@
 {
   "name": "handy-memo",
   "version": "1.0.0",
-  "description": "HandyMemo 随手记：专注极简的本地优先灵感与待办记录微信小程序，支持 Markdown 通用格式导出。",
+  "description": "随手笺记 · HandyMemo：专注极简的本地优先灵感与记录微信小程序，支持 Markdown 通用格式导出、可选云端同步与图床配置。",
   "license": "MIT",
   "scripts": {
     "dev:h5": "uni",

@@ -36,49 +36,155 @@
       <view class="hm-panel-arrow hm-arrow-style"></view>
     </view>
 
-    <view v-if="!isIdleEmpty && curTool === 'more' && isShowPanel" class="hm-panel-card" @tap.stop>
-      <!-- 第一组：内容插入（图片 / 手绘 / 标签） -->
-      <view class="hm-panel-grid hm-panel-3col">
-        <view
-          v-for="item in moreInsertTools"
-          :key="item.title"
-          class="hm-style-item"
-          @touchend.stop.prevent="onToolMoreItem(item)"
-          @tap.stop="onToolMoreItem(item)"
-        >
-          <image
-            v-if="item.name === 'sketch'"
-            :src="iconSet.sketchPanel"
-            class="hm-panel-svg"
-            mode="aspectFit"
-          />
-          <text v-else class="iconfont" :class="item.icon"></text>
-          <text class="hm-style-title">{{ item.title }}</text>
+    <view
+      v-if="!isIdleEmpty && curTool === 'more' && isShowPanel"
+      class="hm-panel-card"
+      @tap.stop
+    >
+      <template v-if="!subPanel">
+        <!-- 第一组：内容插入（图片 / 手绘 / 标签） -->
+        <view class="hm-panel-grid hm-panel-3col">
+          <view
+            v-for="item in moreInsertTools"
+            :key="item.title"
+            class="hm-style-item"
+            @touchend.stop.prevent="onToolMoreItem(item)"
+            @tap.stop="onToolMoreItem(item)"
+          >
+            <image
+              v-if="item.name === 'sketch'"
+              :src="iconSet.sketchPanel"
+              class="hm-panel-svg"
+              mode="aspectFit"
+            />
+            <text v-else class="iconfont" :class="item.icon"></text>
+            <text class="hm-style-title">{{ item.title }}</text>
+          </view>
+        </view>
+
+        <view class="hm-panel-divider"></view>
+
+        <!-- 第二组：历史与清理（链接 / 重做 / 清空） -->
+        <view class="hm-panel-grid hm-panel-3col">
+          <view
+            v-for="item in moreActionTools"
+            :key="item.title"
+            class="hm-style-item"
+            :class="{ 'hm-more-danger': item.name === 'clear' }"
+            @touchend.stop.prevent="onToolMoreItem(item)"
+            @tap.stop="onToolMoreItem(item)"
+          >
+            <image
+              v-if="item.name === 'redo'"
+              :src="iconSet.redoPanel"
+              class="hm-panel-svg"
+              mode="aspectFit"
+            />
+            <text v-else class="iconfont" :class="item.icon"></text>
+            <text class="hm-style-title">{{ item.title }}</text>
+          </view>
+        </view>
+      </template>
+
+      <!-- 方案 2：在原悬浮卡片内原位切换二级面板（图片 / 标签 / 链接，无全屏灰遮罩） -->
+      <view v-else class="hm-sub-panel">
+        <view class="hm-sub-header">
+          <view class="hm-sub-back" @tap.stop="backToMoreGrid">
+            <text class="hm-sub-back-arrow">‹</text>
+            <text>返回</text>
+          </view>
+          <text class="hm-sub-title">{{ subPanelTitle }}</text>
+          <view
+            v-if="subPanel !== 'topic'"
+            class="hm-sub-confirm"
+            @tap.stop="confirmSubPanel"
+          >
+            <text>确认</text>
+          </view>
+          <view v-else class="hm-sub-placeholder"></view>
+        </view>
+
+        <!-- 插入图片 -->
+        <view v-if="subPanel === 'image'" class="hm-sub-form">
+          <view class="hm-sub-row">
+            <text class="hm-sub-label">本地</text>
+            <view class="hm-sub-upload-btn" @tap.stop="selectSubImage">
+              <text>+ 从相册选择图片</text>
+            </view>
+          </view>
+          <view class="hm-sub-row">
+            <text class="hm-sub-label">网址</text>
+            <input
+              v-model="imageForm.link"
+              type="text"
+              class="hm-sub-input"
+              :adjust-position="false"
+              placeholder="输入网络图片 URL（可选）"
+              @focus="onSubInputFocus"
+              @blur="onSubInputBlur"
+            />
+          </view>
+        </view>
+
+        <!-- 添加链接 -->
+        <view v-if="subPanel === 'link'" class="hm-sub-form">
+          <view class="hm-sub-row">
+            <text class="hm-sub-label">地址</text>
+            <input
+              v-model="linkForm.link"
+              type="text"
+              class="hm-sub-input"
+              :adjust-position="false"
+              placeholder="https://..."
+              @focus="onSubInputFocus"
+              @blur="onSubInputBlur"
+            />
+          </view>
+          <view class="hm-sub-row">
+            <text class="hm-sub-label">文本</text>
+            <input
+              v-model="linkForm.text"
+              type="text"
+              class="hm-sub-input"
+              :adjust-position="false"
+              placeholder="显示文本（可选）"
+              @focus="onSubInputFocus"
+              @blur="onSubInputBlur"
+            />
+          </view>
+        </view>
+
+        <!-- 添加标签 -->
+        <view v-if="subPanel === 'topic'" class="hm-sub-form">
+          <view class="hm-sub-topic-row">
+            <input
+              v-model="customTag"
+              type="text"
+              class="hm-sub-input"
+              :adjust-position="false"
+              placeholder="输入新标签名（无需 #）"
+              @focus="onSubInputFocus"
+              @blur="onSubInputBlur"
+              @confirm="confirmCustomTag"
+            />
+            <view class="hm-sub-insert-btn" @tap.stop="confirmCustomTag">插入</view>
+          </view>
+          <view v-if="tags.length > 0" class="hm-sub-tags">
+            <view
+              v-for="tag in tags"
+              :key="tag"
+              class="hm-sub-tag-chip"
+              @tap.stop="onSelectTag(tag)"
+            >
+              #{{ tag }}
+            </view>
+          </view>
+          <text v-else class="hm-sub-empty">
+            暂无历史标签，可在上方输入后插入
+          </text>
         </view>
       </view>
 
-      <view class="hm-panel-divider"></view>
-
-      <!-- 第二组：历史与清理（链接 / 重做 / 清空） -->
-      <view class="hm-panel-grid hm-panel-3col">
-        <view
-          v-for="item in moreActionTools"
-          :key="item.title"
-          class="hm-style-item"
-          :class="{ 'hm-more-danger': item.name === 'clear' }"
-          @touchend.stop.prevent="onToolMoreItem(item)"
-          @tap.stop="onToolMoreItem(item)"
-        >
-          <image
-            v-if="item.name === 'redo'"
-            :src="iconSet.redoPanel"
-            class="hm-panel-svg"
-            mode="aspectFit"
-          />
-          <text v-else class="iconfont" :class="item.icon"></text>
-          <text class="hm-style-title">{{ item.title }}</text>
-        </view>
-      </view>
       <view class="hm-panel-arrow hm-arrow-more"></view>
     </view>
 
@@ -140,6 +246,7 @@
             :style="{
               paddingLeft: isIdleEmpty ? '10px' : '0px',
               paddingRight: isIdleEmpty ? '10px' : '0px',
+              transition: 'padding 0.36s cubic-bezier(0.16, 1, 0.3, 1)',
             }"
             @tap.stop="$emit('openHistory')"
           >
@@ -153,7 +260,8 @@
           <view
             class="hm-dock-new-btn"
             :style="newBtnStyle"
-            @tap.stop="$emit('createNew')"
+            @touchend.stop.prevent="handleCreateNew"
+            @tap.stop="handleCreateNew"
           >
             <image :src="iconSet.plus" class="hm-dock-plus-svg" mode="aspectFit" />
             <text class="hm-dock-new-text">新建</text>
@@ -161,15 +269,6 @@
         </view>
       </view>
     </view>
-
-    <!-- 扩展弹窗（网络图片 / 链接 / 标签库） -->
-    <memo-editor-modal
-      v-model:show="showMorePop"
-      :tool-name="curMoreTool"
-      :tags="tags"
-      @confirm="moreItemConfirm"
-      @selectTag="onSelectTag"
-    />
 
     <!-- 手绘涂鸦画板 -->
     <memo-sketch-modal
@@ -187,6 +286,7 @@
 import store from './editorStore.js'
 import { toolList, styleToolList, moreToolList } from './editorTools.js'
 import { addImage } from './editorUtils.js'
+import { uploadImageWithConfiguredHost } from '@/services/imageHostService'
 import {
   getGearIcon,
   getCardsIcon,
@@ -197,7 +297,6 @@ import {
   getSketchIcon,
   getMoreIcon
 } from '@/utils/iconUtil'
-import MemoEditorModal from './MemoEditorModal.vue'
 import MemoSketchModal from './MemoSketchModal.vue'
 
 export default {
@@ -210,7 +309,6 @@ export default {
   },
   // #endif
   components: {
-    MemoEditorModal,
     MemoSketchModal
   },
   props: {
@@ -225,6 +323,10 @@ export default {
     isIdleEmpty: {
       type: Boolean,
       default: true
+    },
+    useKeyboardLift: {
+      type: Boolean,
+      default: false
     },
     isDark: {
       type: String,
@@ -255,17 +357,29 @@ export default {
       styleToolList,
       moreToolList,
       curTool: 'style',
+      subPanel: '',
       showPanel: false,
-      showMorePop: false,
       showSketchModal: false,
-      curMoreTool: '',
+      imageForm: { link: '', file: [] },
+      linkForm: { link: '', text: '' },
+      customTag: '',
       keyboardHeight: 0,
-      lastTriggerAt: 0
+      idleBottomPx: 0,
+      restBottomPx: 0,
+      isSubInputFocused: false,
+      subInputBlurTimer: null,
+      lastTriggerAt: 0,
+      flashCount: false,
+      flashCountTimer: null
     }
   },
   computed: {
     formats() {
       return store.actions.getFormats()
+    },
+    subPanelTitle() {
+      const target = this.moreToolList.find((item) => item.name === this.subPanel)
+      return target ? target.title : ''
     },
     inlineStyleTools() {
       return this.styleToolList.slice(0, 3)
@@ -291,15 +405,27 @@ export default {
       return this.canCreateNew && !this.isIdleEmpty
     },
     dockPositionStyle() {
-      if (this.isIdleEmpty) {
+      if (this.isIdleEmpty || (this.useKeyboardLift && this.keyboardHeight <= 0)) {
         return {
-          bottom: 'calc(env(safe-area-inset-bottom) + 37vh)',
-          transition: 'bottom 0.44s cubic-bezier(0.16, 1, 0.3, 1)'
+          bottom:
+            this.idleBottomPx > 0
+              ? `${this.idleBottomPx}px`
+              : 'calc(env(safe-area-inset-bottom) + 37vh)',
+          transition: 'bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
+        }
+      }
+      if ((this.useKeyboardLift || this.isSubInputFocused) && this.keyboardHeight > 0) {
+        return {
+          bottom: `${this.keyboardHeight + 12}px`,
+          transition: 'bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
         }
       }
       return {
-        bottom: 'calc(env(safe-area-inset-bottom) + 16px)',
-        transition: 'bottom 0.44s cubic-bezier(0.16, 1, 0.3, 1)'
+        bottom:
+          this.restBottomPx > 0
+            ? `${this.restBottomPx}px`
+            : 'calc(env(safe-area-inset-bottom) + 16px)',
+        transition: 'bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
       }
     },
     toolsShellStyle() {
@@ -319,7 +445,7 @@ export default {
       }
     },
     countBadgeStyle() {
-      if (this.isIdleEmpty) {
+      if (this.isIdleEmpty || this.flashCount) {
         return {
           maxWidth: '48px',
           opacity: 1,
@@ -393,16 +519,40 @@ export default {
     }
   },
   mounted() {
+    this.initLayoutMetrics()
     // #ifndef H5
     uni.onKeyboardHeightChange(this.keyboardChange)
     // #endif
   },
   unmounted() {
+    if (this.flashCountTimer) {
+      clearTimeout(this.flashCountTimer)
+      this.flashCountTimer = null
+    }
+    if (this.subInputBlurTimer) {
+      clearTimeout(this.subInputBlurTimer)
+      this.subInputBlurTimer = null
+    }
     // #ifndef H5
     uni.offKeyboardHeightChange(this.keyboardChange)
     // #endif
   },
   methods: {
+    handleCreateNew() {
+      if (this.shouldIgnoreDuplicateTrigger()) return
+      this.triggerCountFlash()
+      this.$emit('createNew')
+    },
+    triggerCountFlash() {
+      if (this.flashCountTimer) {
+        clearTimeout(this.flashCountTimer)
+      }
+      this.flashCount = true
+      this.flashCountTimer = setTimeout(() => {
+        this.flashCount = false
+        this.flashCountTimer = null
+      }, 1600)
+    },
     shouldIgnoreDuplicateTrigger() {
       const now = Date.now()
       if (now - this.lastTriggerAt < 240) {
@@ -448,8 +598,10 @@ export default {
         case 'more':
           if (this.isShowPanel && this.curTool === name) {
             this.showPanel = false
+            this.subPanel = ''
           } else {
             this.curTool = name
+            this.subPanel = ''
             this.showPanel = true
           }
           break
@@ -547,22 +699,68 @@ export default {
         return
       }
 
-      // 一次性动作（弹窗/清空）统一收起当前卡片面板，避免双层弹窗叠加
-      this.showPanel = false
-      this.curMoreTool = name
       if (value === 'popup') {
-        this.showMorePop = true
-        this.$emit('changeMorePop', true)
+        this.resetSubForms()
+        this.subPanel = name
+        return
       }
+
+      // 一次性动作（清空等）统一收起当前卡片面板
+      this.showPanel = false
+      this.subPanel = ''
       this.$emit('toolMoreItem', { name, value })
     },
-    moreItemConfirm(e) {
-      this.$emit('moreItemConfirm', e)
+    backToMoreGrid() {
+      this.subPanel = ''
+      this.resetSubForms()
+    },
+    resetSubForms() {
+      this.imageForm = { link: '', file: [] }
+      this.linkForm = { link: '', text: '' }
+      this.customTag = ''
+    },
+    selectSubImage() {
+      uni.chooseImage({
+        count: 9,
+        sizeType: ['compressed'],
+        success: (res) => {
+          const paths = Array.isArray(res.tempFilePaths) ? res.tempFilePaths : []
+          if (paths.length === 0) return
+          this.$emit('moreItemConfirm', {
+            name: 'image',
+            link: '',
+            file: paths.map((path) => ({ path }))
+          })
+          this.closePanel()
+        }
+      })
+    },
+    confirmCustomTag() {
+      const clean = (this.customTag || '').trim().replace(/^#/, '')
+      if (!clean) return
+      this.onSelectTag(clean)
+    },
+    confirmSubPanel() {
+      if (this.subPanel === 'image') {
+        this.$emit('moreItemConfirm', { name: 'image', ...this.imageForm })
+      } else if (this.subPanel === 'link') {
+        this.$emit('moreItemConfirm', { name: 'link', ...this.linkForm })
+      }
+      this.closePanel()
     },
     async onSketchConfirm(tempFilePath) {
       if (!tempFilePath) return
       await this.$nextTick()
-      await addImage(async () => [{ path: tempFilePath }], { srcFiled: 'path' })
+      await addImage(
+        async () => {
+          const res = await uploadImageWithConfiguredHost(tempFilePath)
+          if (res.warning) {
+            uni.showToast({ title: res.warning, icon: 'none', duration: 2200 })
+          }
+          return [{ path: res.url }]
+        },
+        { srcFiled: 'path' }
+      )
     },
     onSelectTag(tag) {
       const clean = (tag || '').trim().replace(/^#/, '')
@@ -571,14 +769,49 @@ export default {
       if (editorCtx) {
         editorCtx.insertText({ text: ` #${clean} ` })
       }
-      this.closeMorePop()
+      this.closePanel()
+    },
+    onSubInputFocus() {
+      if (this.subInputBlurTimer) {
+        clearTimeout(this.subInputBlurTimer)
+        this.subInputBlurTimer = null
+      }
+      this.isSubInputFocused = true
+    },
+    onSubInputBlur() {
+      if (this.subInputBlurTimer) {
+        clearTimeout(this.subInputBlurTimer)
+      }
+      this.subInputBlurTimer = setTimeout(() => {
+        this.isSubInputFocused = false
+        this.subInputBlurTimer = null
+      }, 80)
     },
     closePanel() {
       this.showPanel = false
+      this.subPanel = ''
+      this.isSubInputFocused = false
+      this.resetSubForms()
     },
-    closeMorePop() {
-      this.showMorePop = false
-      this.$emit('changeMorePop', false)
+    initLayoutMetrics() {
+      try {
+        const info =
+          typeof uni.getWindowInfo === 'function'
+            ? uni.getWindowInfo()
+            : uni.getSystemInfoSync?.()
+        const winH = info?.windowHeight ?? 0
+        const safeBottom =
+          info?.safeAreaInsets?.bottom ??
+          (info?.screenHeight && info?.safeArea?.bottom
+            ? Math.max(0, info.screenHeight - info.safeArea.bottom)
+            : 0)
+        if (winH > 0) {
+          this.idleBottomPx = Math.round(winH * 0.37) + safeBottom
+          this.restBottomPx = 16 + safeBottom
+        }
+      } catch {
+        // 忽略异常，回退默认 CSS 表达式
+      }
     },
     keyboardChange(e) {
       this.keyboardHeight = e?.height ?? 0
@@ -840,5 +1073,184 @@ export default {
   color: #ffffff;
   white-space: nowrap;
   line-height: 1;
+}
+
+/* 方案 2：胶囊上方原位切换二级面板 */
+.hm-sub-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.hm-sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14rpx;
+  border-bottom: 1px solid var(--hm-border-subtle, #f1f5f9);
+}
+
+.hm-sub-back {
+  height: 54rpx;
+  padding: 0 18rpx;
+  border-radius: 14rpx;
+  background-color: var(--hm-bg-list-card, #f1f5f9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--hm-text-secondary, #475569);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+
+  &:active {
+    opacity: 0.7;
+    transform: scale(0.95);
+  }
+}
+
+.hm-sub-back-arrow {
+  font-size: 30rpx;
+  line-height: 1;
+  margin-top: -2rpx;
+}
+
+.hm-sub-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--hm-text-primary, #1e293b);
+}
+
+.hm-sub-confirm {
+  height: 54rpx;
+  padding: 0 22rpx;
+  border-radius: 14rpx;
+  background-color: var(--hm-color-brand-subtle, #eff6ff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--hm-color-brand, #2563eb);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+
+  &:active {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+}
+
+.hm-sub-placeholder {
+  width: 96rpx;
+}
+
+.hm-sub-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.hm-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.hm-sub-label {
+  width: 64rpx;
+  font-size: 25rpx;
+  font-weight: 500;
+  color: var(--hm-text-secondary, #64748b);
+  flex-shrink: 0;
+}
+
+.hm-sub-input {
+  flex: 1;
+  height: 68rpx;
+  padding: 0 22rpx;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  background-color: var(--hm-bg-list-card, #f8fafc);
+  border: 1px solid var(--hm-border-subtle, #e2e8f0);
+  font-size: 26rpx;
+  color: var(--hm-text-primary, #1e293b);
+}
+
+.hm-sub-upload-btn {
+  flex: 1;
+  height: 68rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  background-color: var(--hm-color-brand-subtle, #eff6ff);
+  border: 1px dashed rgba(37, 99, 235, 0.32);
+  color: var(--hm-color-brand, #2563eb);
+  font-size: 26rpx;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+
+  &:active {
+    opacity: 0.75;
+    transform: scale(0.98);
+  }
+}
+
+.hm-sub-topic-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.hm-sub-insert-btn {
+  height: 68rpx;
+  padding: 0 26rpx;
+  border-radius: 14rpx;
+  background-color: var(--hm-color-brand-subtle, #eff6ff);
+  color: var(--hm-color-brand, #2563eb);
+  font-size: 26rpx;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+
+  &:active {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+}
+
+.hm-sub-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  max-height: 180rpx;
+  overflow-y: auto;
+}
+
+.hm-sub-tag-chip {
+  padding: 10rpx 22rpx;
+  border-radius: 14rpx;
+  background-color: var(--hm-bg-list-card, #f8fafc);
+  border: 1px solid var(--hm-border-subtle, #e2e8f0);
+  font-size: 24rpx;
+  color: var(--hm-text-secondary, #475569);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+
+  &:active {
+    opacity: 0.7;
+    transform: scale(0.95);
+  }
+}
+
+.hm-sub-empty {
+  font-size: 24rpx;
+  color: var(--hm-text-muted, #94a3b8);
+  padding: 4rpx 0;
 }
 </style>

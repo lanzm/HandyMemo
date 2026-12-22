@@ -4,6 +4,7 @@ import { onShow, onHide } from '@dcloudio/uni-app';
 import { useMemoStore } from '@/composables/useMemoStore';
 import { memoRepository } from '@/services/memoRepository';
 import { fetchSimpleWeather, type SimpleWeatherInfo } from '@/services/weatherService';
+import { uploadImageWithConfiguredHost } from '@/services/imageHostService';
 import { markdownToEditorHtml, editorHtmlToMarkdown } from '@/utils/markdownUtil';
 import {
   getInitialTheme,
@@ -49,6 +50,8 @@ const saveState = ref<'idle' | 'saving' | 'saved'>('idle');
 const isIdleEmpty = ref(!draftText.value.trim());
 const weatherInfo = ref<SimpleWeatherInfo | null>(null);
 const isSketchOpen = ref(false);
+const useKeyboardLift = ref(false);
+let hasOpenedKeyboardOnce = false;
 const toolbarRef = ref<{ closeMorePop?: () => void; closePanel?: () => void } | null>(null);
 
 let editorCtx: SvEditorContext | null = null;
@@ -148,11 +151,9 @@ const syncEditorContent = (md: string) => {
 onShow(() => {
   isDark.value = getInitialTheme();
   refreshLists();
-  if (isIdleEmpty.value) {
-    fetchSimpleWeather().then((info) => {
-      if (info) weatherInfo.value = info;
-    });
-  }
+  fetchSimpleWeather().then((info) => {
+    if (info) weatherInfo.value = info;
+  });
   const storedId = memoRepository.getActiveMemoId();
   currentMemoId.value = storedId;
 
@@ -229,10 +230,21 @@ const onSketchOpenChange = (open: boolean) => {
   }
 };
 
+const onToolbarKeyboardChange = (e?: { height?: number }) => {
+  const h = e?.height ?? 0;
+  if (h > 0) {
+    hasOpenedKeyboardOnce = true;
+  } else if (hasOpenedKeyboardOnce) {
+    useKeyboardLift.value = false;
+  }
+};
+
 const startEditing = () => {
   if (isSketchOpen.value) return;
   if (isIdleEmpty.value) {
     shouldAutoFocusOnReady = true;
+    hasOpenedKeyboardOnce = false;
+    useKeyboardLift.value = true;
     isIdleEmpty.value = false;
   }
   toolbarRef.value?.closePanel?.();
@@ -260,7 +272,7 @@ const onMemoEditorReady = (payload?: { eid?: string }) => {
     if (focusTimer) clearTimeout(focusTimer);
     focusTimer = setTimeout(() => {
       editorCtx?.focus?.();
-    }, 150);
+    }, 240);
   }
 };
 
@@ -296,9 +308,16 @@ const onMoreItemConfirm = async (e: SvMoreItemEvent) => {
         const images: Array<{ path: string }> = [];
         if (e.link) images.push({ path: e.link });
         if (e.file?.length) {
-          e.file.forEach((f) => {
-            if (f?.path) images.push({ path: f.path });
-          });
+          let lastWarning = '';
+          for (const f of e.file) {
+            if (!f?.path) continue;
+            const res = await uploadImageWithConfiguredHost(f.path);
+            images.push({ path: res.url });
+            if (res.warning) lastWarning = res.warning;
+          }
+          if (lastWarning) {
+            uni.showToast({ title: lastWarning, icon: 'none', duration: 2200 });
+          }
         }
         return images;
       },
@@ -399,10 +418,17 @@ const goToSettings = () => {
         class="absolute left-5 right-5 z-10 overflow-y-auto"
         style="top: 72px; bottom: calc(env(safe-area-inset-bottom) + 88px);"
       >
+        <text
+          v-if="!draftText.trim()"
+          class="pointer-events-none absolute top-0 left-0 z-10 text-base leading-normal"
+          style="color: var(--hm-text-sub); opacity: 0.65;"
+        >
+          随手记录此刻想法...
+        </text>
         <MemoEditor
           eid="hmMemoEditor"
           :read-only="isSketchOpen"
-          placeholder="随手记录此刻想法..."
+          placeholder=""
           @ready="onMemoEditorReady"
           @focus="closeToolbarPanel"
           @touch="closeToolbarPanel"
@@ -417,9 +443,11 @@ const goToSettings = () => {
       :total-count="totalCount"
       :can-create-new="canCreateNew"
       :is-idle-empty="isIdleEmpty"
+      :use-keyboard-lift="useKeyboardLift"
       :is-dark="isDark"
       :tags="tagNames"
       @keepEditing="keepEditing"
+      @keyboardChange="onToolbarKeyboardChange"
       @sketchOpenChange="onSketchOpenChange"
       @toolMoreItem="onToolMoreItem"
       @moreItemConfirm="onMoreItemConfirm"
