@@ -7,6 +7,7 @@ page,
 .settings-drawer-wrapper.light {
   --hm-bg-page: #FFFFFF;
   --hm-bg-card: #FFFFFF;
+  --hm-bg-elevated: #FFFFFF;
   --hm-bg-list-card: #F6F7F9;
   --hm-bg-sub: #F8FAFC;
   --hm-bg-pill: #F1F5F9;
@@ -18,6 +19,7 @@ page,
   --hm-text-sub: #94A3B8;
 
   --hm-border: #E2E8F0;
+  --hm-border-subtle: rgba(15, 23, 42, 0.08);
   --hm-border-card: #E2E8F0;
   --hm-border-section: rgba(15, 23, 42, 0.06);
 
@@ -36,6 +38,7 @@ page,
 .settings-drawer-wrapper.dark {
   --hm-bg-page: #09090B;
   --hm-bg-card: #18181B;
+  --hm-bg-elevated: #18181B;
   --hm-bg-list-card: #18181B;
   --hm-bg-sub: #27272A;
   --hm-bg-pill: #27272A;
@@ -47,6 +50,7 @@ page,
   --hm-text-sub: #A1A1AA;
 
   --hm-border: #3F3F46;
+  --hm-border-subtle: rgba(255, 255, 255, 0.09);
   --hm-border-card: #27272A;
   --hm-border-section: rgba(255, 255, 255, 0.06);
 
@@ -56,8 +60,8 @@ page,
   --hm-color-success: #34D399;
   --hm-color-danger: #F87171;
 
-  --hm-shadow-card: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
-  --hm-shadow-float: 0 8px 20px rgba(0, 0, 0, 0.5);
+  --hm-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+  --hm-shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.48);
 }
 
 ::-webkit-scrollbar {

@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const cardShellStyle = computed(() => ({
-  backgroundColor: props.isDark === 'dark' ? '#1E293B' : '#FFFFFF',
+  backgroundColor: 'var(--hm-bg-elevated)',
   border: '1px solid var(--hm-border-subtle)',
   boxShadow:
     props.isDark === 'dark'
@@ -38,11 +38,11 @@ const cardShellStyle = computed(() => ({
 }));
 
 const menuPanelStyle = computed(() => ({
-  backgroundColor: props.isDark === 'dark' ? '#1E293B' : '#FFFFFF',
+  backgroundColor: props.isDark === 'dark' ? '#202024' : '#FFFFFF',
   border: '1px solid var(--hm-border-subtle)',
   boxShadow:
     props.isDark === 'dark'
-      ? '0 10px 26px rgba(0, 0, 0, 0.55)'
+      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 30px rgba(0, 0, 0, 0.6)'
       : '0 10px 26px rgba(15, 23, 42, 0.14)',
 }));
 
