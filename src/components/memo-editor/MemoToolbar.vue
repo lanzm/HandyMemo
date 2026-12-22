@@ -211,6 +211,9 @@
               :key="item.title"
               class="hm-capsule-btn"
               :class="{ 'hm-capsule-btn-active': isMainToolActive(item.name) }"
+              hover-class="hm-btn-hover"
+              :hover-start-time="0"
+              :hover-stay-time="70"
               @touchend.stop.prevent="onTool(item.name)"
               @tap.stop="onTool(item.name)"
             >
@@ -239,7 +242,13 @@
 
         <!-- 右侧：设置 / 全部记录 + 空态计数 / 新建 -->
         <view class="hm-dock-actions">
-          <view class="hm-dock-icon-btn" @tap.stop="$emit('openSettings')">
+          <view
+            class="hm-dock-icon-btn"
+            hover-class="hm-btn-hover"
+            :hover-start-time="0"
+            :hover-stay-time="70"
+            @tap.stop="$emit('openSettings')"
+          >
             <image :src="iconSet.gear" class="hm-dock-svg" mode="aspectFit" />
           </view>
 
@@ -247,6 +256,9 @@
 
           <view
             class="hm-dock-history-btn"
+            hover-class="hm-btn-hover"
+            :hover-start-time="0"
+            :hover-stay-time="70"
             :style="{
               paddingLeft: isIdleEmpty ? '10px' : '0px',
               paddingRight: isIdleEmpty ? '10px' : '0px',
@@ -1114,11 +1126,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s ease;
-
-  &:active {
-    background-color: var(--hm-bg-muted, #f1f5f9);
-  }
+  transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 .hm-capsule-btn-active {
@@ -1149,10 +1157,12 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
 
-  &:active {
-    opacity: 0.65;
-  }
+.hm-btn-hover {
+  background-color: var(--hm-bg-pill, #f1f5f9) !important;
+  transform: scale(0.92);
 }
 
 .hm-dock-idle-divider {
