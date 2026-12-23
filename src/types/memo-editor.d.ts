@@ -13,11 +13,29 @@ declare module '@/components/memo-editor/MemoToolbar.vue' {
 declare module '@/components/memo-editor/editorStore.js' {
   const store: {
     actions: {
+      getEID: () => string;
       getEditor: (eid: string) => unknown;
+      getFormats: () => Record<string, unknown>;
       setFormats: (formats: Record<string, unknown>) => void;
     };
   };
   export default store;
+}
+
+declare module '@/components/memo-editor/editorTools.js' {
+  export const toolList: Array<{ title: string; name: string }>;
+  export const styleToolList: Array<{
+    title: string;
+    name: string;
+    icon: string;
+    value?: string | number | boolean;
+  }>;
+  export const moreToolList: Array<{
+    title: string;
+    name: string;
+    icon: string;
+    value?: string;
+  }>;
 }
 
 declare module '@/components/memo-editor/editorUtils.js' {

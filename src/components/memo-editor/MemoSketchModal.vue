@@ -206,7 +206,8 @@
   </view>
 </template>
 
-<script>
+<script setup lang="ts">
+import { ref, computed, watch, nextTick, getCurrentInstance, onUnmounted } from 'vue';
 import {
   getSketchIcon,
   getShapesIcon,
@@ -218,485 +219,466 @@ import {
   getShapeLineIcon,
   getShapeArrowIcon,
   getShapeRectIcon,
-  getShapeCircleIcon
-} from '@/utils/iconUtil'
+  getShapeCircleIcon,
+} from '@/utils/iconUtil';
+import {
+  drawSketchItem,
+  type SketchCanvasContext,
+  type SketchItem,
+  type SketchPoint,
+} from './sketchDrawUtil';
 
-export default {
+type SketchTool = 'pen' | 'eraser' | 'line' | 'arrow' | 'rect' | 'circle';
+type SketchPanel = '' | 'palette' | 'shapes' | 'more';
+
+interface Props {
+  show?: boolean;
+  isDark?: string;
+}
+
+defineOptions({
   name: 'MemoSketchModal',
   // #ifdef MP-WEIXIN
   options: {
     addGlobalClass: true,
     virtualHost: true,
-    styleIsolation: 'shared'
+    styleIsolation: 'shared',
   },
   // #endif
-  props: {
-    show: {
-      type: Boolean,
-      default: false
-    },
-    isDark: {
-      type: String,
-      default: 'light'
-    }
-  },
-  emits: ['update:show', 'confirm'],
-  data() {
+});
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  isDark: 'light',
+});
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+  (e: 'confirm', tempFilePath: string): void;
+}>();
+
+const instance = getCurrentInstance();
+
+const colors = [
+  '#1E293B',
+  '#64748B',
+  '#2563EB',
+  '#0EA5E9',
+  '#10B981',
+  '#F59E0B',
+  '#EF4444',
+  '#8B5CF6',
+];
+const strokeWidths = [
+  { label: '细', value: 2.5, dotSize: 5 },
+  { label: '中', value: 5.5, dotSize: 9 },
+  { label: '粗', value: 10, dotSize: 13 },
+];
+const shapeOptions: Array<{ key: 'line' | 'arrow' | 'rect' | 'circle'; label: string }> = [
+  { key: 'line', label: '直线' },
+  { key: 'arrow', label: '箭头' },
+  { key: 'rect', label: '矩形' },
+  { key: 'circle', label: '圆形' },
+];
+
+const activeTool = ref<SketchTool>('pen');
+const activePanel = ref<SketchPanel>('');
+const activeColor = ref('#1E293B');
+const activeWidth = ref(2.5);
+const isDrawing = ref(false);
+const isExporting = ref(false);
+const fixedCanvasWidth = ref(0);
+const fixedCanvasHeight = ref(0);
+const snapshotUrl = ref('');
+const strokes = ref<SketchItem[]>([]);
+const redoStack = ref<SketchItem[]>([]);
+
+let canvasNode: unknown = null;
+let ctx: (SketchCanvasContext & { fillRect: (x: number, y: number, w: number, h: number) => void; scale: (x: number, y: number) => void }) | null = null;
+let canvasWidth = 0;
+let canvasHeight = 0;
+let canvasRect: { left: number; top: number } | null = null;
+let currentItem: SketchItem | null = null;
+let initTimer: ReturnType<typeof setTimeout> | null = null;
+
+const isShapeTool = computed(() =>
+  ['line', 'arrow', 'rect', 'circle'].includes(activeTool.value)
+);
+
+const canvasBoxStyle = computed(() => {
+  if (fixedCanvasWidth.value > 0 && fixedCanvasHeight.value > 0) {
     return {
-      colors: [
-        '#1E293B',
-        '#64748B',
-        '#2563EB',
-        '#0EA5E9',
-        '#10B981',
-        '#F59E0B',
-        '#EF4444',
-        '#8B5CF6'
-      ],
-      strokeWidths: [
-        { label: '细', value: 2.5, dotSize: 5 },
-        { label: '中', value: 5.5, dotSize: 9 },
-        { label: '粗', value: 10, dotSize: 13 }
-      ],
-      shapeOptions: [
-        { key: 'line', label: '直线' },
-        { key: 'arrow', label: '箭头' },
-        { key: 'rect', label: '矩形' },
-        { key: 'circle', label: '圆形' }
-      ],
-      activeTool: 'pen',
-      activePanel: '',
-      activeColor: '#1E293B',
-      activeWidth: 2.5,
-      isDrawing: false,
-      isExporting: false,
-      fixedCanvasWidth: 0,
-      fixedCanvasHeight: 0,
-      snapshotUrl: '',
-      strokes: [],
-      redoStack: []
-    }
-  },
-  computed: {
-    isShapeTool() {
-      return ['line', 'arrow', 'rect', 'circle'].includes(this.activeTool)
-    },
-    canvasBoxStyle() {
-      if (this.fixedCanvasWidth > 0 && this.fixedCanvasHeight > 0) {
-        return {
-          width: `${this.fixedCanvasWidth}px`,
-          height: `${this.fixedCanvasHeight}px`
-        }
-      }
-      return {
-        width: '100%',
-        height: '100%'
-      }
-    },
-    canvasRenderStyle() {
-      return {
-        ...this.canvasBoxStyle,
-        display: this.snapshotUrl ? 'none' : 'block'
-      }
-    },
-    drawerShellStyle() {
-      if (this.activePanel === 'palette') {
-        return {
-          maxHeight: '260rpx',
-          opacity: 1,
-          marginBottom: '16rpx',
-          transition: 'all 0.26s cubic-bezier(0.16, 1, 0.3, 1)'
-        }
-      }
-      if (this.activePanel === 'shapes' || this.activePanel === 'more') {
-        return {
-          maxHeight: '140rpx',
-          opacity: 1,
-          marginBottom: '16rpx',
-          transition: 'all 0.26s cubic-bezier(0.16, 1, 0.3, 1)'
-        }
-      }
-      return {
-        maxHeight: '0px',
-        opacity: 0,
-        marginBottom: '0px',
-        transition: 'all 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
-      }
-    },
-    icons() {
-      const normal = this.isDark === 'dark' ? '#D4D4D8' : '#475569'
-      const active = this.isDark === 'dark' ? '#60A5FA' : '#2563EB'
-      const danger = '#EF4444'
-      return {
-        pen: getSketchIcon(normal),
-        penActive: getSketchIcon(active),
-        shapes: getShapesIcon(normal),
-        shapesActive: getShapesIcon(active),
-        eraser: getEraserIcon(normal),
-        eraserActive: getEraserIcon(active),
-        undo: getUndoIcon(normal),
-        redo: getRedoIcon(normal),
-        trash: getTrashIcon(danger),
-        more: getMoreIcon(normal),
-        moreActive: getMoreIcon(active)
-      }
-    },
-    shapeIcons() {
-      const normal = this.isDark === 'dark' ? '#E4E4E7' : '#334155'
-      const active = this.isDark === 'dark' ? '#60A5FA' : '#2563EB'
-      return {
-        line: { normal: getShapeLineIcon(normal), active: getShapeLineIcon(active) },
-        arrow: { normal: getShapeArrowIcon(normal), active: getShapeArrowIcon(active) },
-        rect: { normal: getShapeRectIcon(normal), active: getShapeRectIcon(active) },
-        circle: { normal: getShapeCircleIcon(normal), active: getShapeCircleIcon(active) }
-      }
-    }
-  },
-  watch: {
-    show(val) {
-      if (val) {
-        this.strokes = []
-        this.redoStack = []
-        this.activeTool = 'pen'
-        this.activePanel = ''
-        this.isExporting = false
-        this.fixedCanvasWidth = 0
-        this.fixedCanvasHeight = 0
-        this.snapshotUrl = ''
-        this.$nextTick(() => {
-          setTimeout(() => {
-            this.initCanvas()
-          }, 80)
-        })
-      }
-    }
-  },
-  created() {
-    this.canvasNode = null
-    this.ctx = null
-    this.canvasWidth = 0
-    this.canvasHeight = 0
-    this.canvasRect = null
-    this.currentItem = null
-  },
-  methods: {
-    initCanvas() {
-      const query = uni.createSelectorQuery().in(this)
-      query
-        .select('#hmSketchCanvas')
-        .fields({ node: true, size: true, rect: true })
-        .exec((res) => {
-          const info = res?.[0]
-          if (!info || !info.node) return
-          const canvas = info.node
-          const dpr =
-            (typeof uni.getWindowInfo === 'function'
-              ? uni.getWindowInfo()?.pixelRatio
-              : 2) || 2
+      width: `${fixedCanvasWidth.value}px`,
+      height: `${fixedCanvasHeight.value}px`,
+    };
+  }
+  return {
+    width: '100%',
+    height: '100%',
+  };
+});
 
-          this.fixedCanvasWidth = info.width
-          this.fixedCanvasHeight = info.height
+const canvasRenderStyle = computed(() => ({
+  ...canvasBoxStyle.value,
+  display: snapshotUrl.value ? 'none' : 'block',
+}));
 
-          canvas.width = info.width * dpr
-          canvas.height = info.height * dpr
-          const ctx = canvas.getContext('2d')
-          ctx.scale(dpr, dpr)
-          ctx.lineCap = 'round'
-          ctx.lineJoin = 'round'
+const drawerShellStyle = computed(() => {
+  if (activePanel.value === 'palette') {
+    return {
+      maxHeight: '260rpx',
+      opacity: 1,
+      marginBottom: '16rpx',
+      transition: 'all 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+    };
+  }
+  if (activePanel.value === 'shapes' || activePanel.value === 'more') {
+    return {
+      maxHeight: '140rpx',
+      opacity: 1,
+      marginBottom: '16rpx',
+      transition: 'all 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+    };
+  }
+  return {
+    maxHeight: '0px',
+    opacity: 0,
+    marginBottom: '0px',
+    transition: 'all 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
+  };
+});
 
-          this.canvasNode = canvas
-          this.ctx = ctx
-          this.canvasWidth = info.width
-          this.canvasHeight = info.height
-          this.canvasRect = { left: info.left || 0, top: info.top || 0 }
-          this.fillWhiteBackground()
-        })
-    },
-    fillWhiteBackground() {
-      if (!this.ctx) return
-      this.ctx.save()
-      this.ctx.fillStyle = '#FFFFFF'
-      this.ctx.fillRect(0, 0, this.canvasWidth, this.canvasHeight)
-      this.ctx.restore()
-    },
-    getPoint(e) {
-      const touch = e?.touches?.[0] || e?.changedTouches?.[0]
-      if (!touch) return null
-      if (typeof touch.x === 'number' && typeof touch.y === 'number') {
-        return { x: touch.x, y: touch.y }
-      }
-      const rect = this.canvasRect || { left: 0, top: 0 }
-      return {
-        x: touch.clientX - rect.left,
-        y: touch.clientY - rect.top
-      }
-    },
-    selectTool(tool) {
-      this.activeTool = tool
-      this.closeActivePanel()
-    },
-    closeActivePanel() {
-      this.activePanel = ''
-      this.snapshotUrl = ''
-    },
-    togglePanel(panel) {
-      if (this.activePanel === panel) {
-        this.closeActivePanel()
-        return
-      }
-      if (!this.canvasNode) {
-        this.activePanel = panel
-        return
-      }
-      // 先截取当前画布为静态图，避免原生 canvas 突破 overflow:hidden 挡住下方抽屉
-      uni.canvasToTempFilePath(
-        {
-          canvas: this.canvasNode,
-          fileType: 'png',
-          quality: 0.9,
-          success: (res) => {
-            this.snapshotUrl = res?.tempFilePath || ''
-            this.activePanel = panel
-          },
-          fail: () => {
-            this.activePanel = panel
-          }
-        },
-        this
-      )
-    },
-    selectShape(shapeKey) {
-      this.activeTool = shapeKey
-      this.closeActivePanel()
-    },
-    selectColor(c) {
-      this.activeColor = c
-      if (this.activeTool === 'eraser') {
-        this.activeTool = 'pen'
-      }
-    },
-    onTouchStart(e) {
-      if (this.activePanel) {
-        this.activePanel = ''
-        return
-      }
-      if (!this.ctx) return
-      const pt = this.getPoint(e)
-      if (!pt) return
-      this.isDrawing = true
+const icons = computed(() => {
+  const normal = props.isDark === 'dark' ? '#D4D4D8' : '#475569';
+  const active = props.isDark === 'dark' ? '#60A5FA' : '#2563EB';
+  return {
+    pen: getSketchIcon(normal),
+    penActive: getSketchIcon(active),
+    shapes: getShapesIcon(normal),
+    shapesActive: getShapesIcon(active),
+    eraser: getEraserIcon(normal),
+    eraserActive: getEraserIcon(active),
+    undo: getUndoIcon(normal),
+    redo: getRedoIcon(normal),
+    trash: getTrashIcon('#EF4444'),
+    more: getMoreIcon(normal),
+    moreActive: getMoreIcon(active),
+  };
+});
 
-      if (this.activeTool === 'pen' || this.activeTool === 'eraser') {
-        const isEraser = this.activeTool === 'eraser'
-        const color = isEraser ? '#FFFFFF' : this.activeColor
-        const width = isEraser ? Math.max(this.activeWidth * 2.6, 14) : this.activeWidth
-        this.currentItem = {
-          kind: 'freehand',
-          color,
-          width,
-          points: [pt]
-        }
-        this.ctx.beginPath()
-        this.ctx.fillStyle = color
-        this.ctx.arc(pt.x, pt.y, width / 2, 0, Math.PI * 2)
-        this.ctx.fill()
-      } else {
-        this.currentItem = {
-          kind: this.activeTool,
-          color: this.activeColor,
-          width: this.activeWidth,
-          start: pt,
-          end: pt
-        }
-      }
-    },
-    onTouchMove(e) {
-      if (!this.isDrawing || !this.ctx || !this.currentItem) return
-      const pt = this.getPoint(e)
-      if (!pt) return
+const shapeIcons = computed(() => {
+  const normal = props.isDark === 'dark' ? '#E4E4E7' : '#334155';
+  const active = props.isDark === 'dark' ? '#60A5FA' : '#2563EB';
+  return {
+    line: { normal: getShapeLineIcon(normal), active: getShapeLineIcon(active) },
+    arrow: { normal: getShapeArrowIcon(normal), active: getShapeArrowIcon(active) },
+    rect: { normal: getShapeRectIcon(normal), active: getShapeRectIcon(active) },
+    circle: { normal: getShapeCircleIcon(normal), active: getShapeCircleIcon(active) },
+  };
+});
 
-      if (this.currentItem.kind === 'freehand') {
-        const pts = this.currentItem.points
-        const last = pts[pts.length - 1]
-        if (last && Math.hypot(pt.x - last.x, pt.y - last.y) < 1.5) return
-        pts.push(pt)
+const fillWhiteBackground = () => {
+  if (!ctx) return;
+  ctx.save();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  ctx.restore();
+};
 
-        this.ctx.beginPath()
-        this.ctx.strokeStyle = this.currentItem.color
-        this.ctx.lineWidth = this.currentItem.width
-        this.ctx.lineCap = 'round'
-        this.ctx.lineJoin = 'round'
+const redrawAll = () => {
+  fillWhiteBackground();
+  strokes.value.forEach((item) => drawSketchItem(ctx, item));
+};
 
-        if (pts.length >= 3) {
-          const p1 = pts[pts.length - 2]
-          const prevMid = {
-            x: (pts[pts.length - 3].x + p1.x) / 2,
-            y: (pts[pts.length - 3].y + p1.y) / 2
-          }
-          const curMid = {
-            x: (p1.x + pt.x) / 2,
-            y: (p1.y + pt.y) / 2
-          }
-          this.ctx.moveTo(prevMid.x, prevMid.y)
-          this.ctx.quadraticCurveTo(p1.x, p1.y, curMid.x, curMid.y)
-        } else {
-          this.ctx.moveTo(last.x, last.y)
-          this.ctx.lineTo(pt.x, pt.y)
-        }
-        this.ctx.stroke()
-      } else {
-        this.currentItem.end = pt
-        this.redrawAll()
-        this.drawItem(this.currentItem)
-      }
-    },
-    onTouchEnd() {
-      if (!this.isDrawing) return
-      this.isDrawing = false
-      if (this.currentItem) {
-        if (this.currentItem.kind === 'freehand') {
-          if (this.currentItem.points.length > 0) {
-            this.strokes.push(this.currentItem)
-            this.redoStack = []
-          }
-        } else {
-          const dx = this.currentItem.end.x - this.currentItem.start.x
-          const dy = this.currentItem.end.y - this.currentItem.start.y
-          if (Math.hypot(dx, dy) >= 4) {
-            this.strokes.push(this.currentItem)
-            this.redoStack = []
-          } else {
-            this.redrawAll()
-          }
-        }
-      }
-      this.currentItem = null
-    },
-    drawItem(item) {
-      if (!this.ctx || !item) return
-      this.ctx.save()
-      this.ctx.strokeStyle = item.color
-      this.ctx.fillStyle = item.color
-      this.ctx.lineWidth = item.width
-      this.ctx.lineCap = 'round'
-      this.ctx.lineJoin = 'round'
+const initCanvas = () => {
+  const proxy = instance?.proxy;
+  const query = proxy ? uni.createSelectorQuery().in(proxy) : uni.createSelectorQuery();
+  query
+    .select('#hmSketchCanvas')
+    .fields({ node: true, size: true, rect: true }, () => {})
+    .exec((res) => {
+      const info = res?.[0] as
+        | { node?: { width: number; height: number; getContext: (t: string) => typeof ctx }; width: number; height: number; left?: number; top?: number }
+        | undefined;
+      if (!info?.node) return;
+      const canvas = info.node;
+      const dpr = (typeof uni.getWindowInfo === 'function' ? uni.getWindowInfo()?.pixelRatio : 2) || 2;
 
-      if (item.kind === 'freehand') {
-        const pts = item.points
-        if (!pts.length) {
-          this.ctx.restore()
-          return
-        }
-        if (pts.length === 1) {
-          this.ctx.beginPath()
-          this.ctx.arc(pts[0].x, pts[0].y, item.width / 2, 0, Math.PI * 2)
-          this.ctx.fill()
-          this.ctx.restore()
-          return
-        }
-        this.ctx.beginPath()
-        this.ctx.moveTo(pts[0].x, pts[0].y)
-        for (let i = 1; i < pts.length - 1; i += 1) {
-          const midX = (pts[i].x + pts[i + 1].x) / 2
-          const midY = (pts[i].y + pts[i + 1].y) / 2
-          this.ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY)
-        }
-        const last = pts[pts.length - 1]
-        this.ctx.lineTo(last.x, last.y)
-        this.ctx.stroke()
-      } else if (item.kind === 'line') {
-        this.ctx.beginPath()
-        this.ctx.moveTo(item.start.x, item.start.y)
-        this.ctx.lineTo(item.end.x, item.end.y)
-        this.ctx.stroke()
-      } else if (item.kind === 'arrow') {
-        const { start, end } = item
-        const angle = Math.atan2(end.y - start.y, end.x - start.x)
-        const headLen = Math.max(12, item.width * 2.8)
-        this.ctx.beginPath()
-        this.ctx.moveTo(start.x, start.y)
-        this.ctx.lineTo(end.x, end.y)
-        this.ctx.lineTo(
-          end.x - headLen * Math.cos(angle - Math.PI / 6),
-          end.y - headLen * Math.sin(angle - Math.PI / 6)
-        )
-        this.ctx.moveTo(end.x, end.y)
-        this.ctx.lineTo(
-          end.x - headLen * Math.cos(angle + Math.PI / 6),
-          end.y - headLen * Math.sin(angle + Math.PI / 6)
-        )
-        this.ctx.stroke()
-      } else if (item.kind === 'rect') {
-        const x = Math.min(item.start.x, item.end.x)
-        const y = Math.min(item.start.y, item.end.y)
-        const w = Math.abs(item.end.x - item.start.x)
-        const h = Math.abs(item.end.y - item.start.y)
-        this.ctx.beginPath()
-        this.ctx.strokeRect(x, y, w, h)
-      } else if (item.kind === 'circle') {
-        const cx = (item.start.x + item.end.x) / 2
-        const cy = (item.start.y + item.end.y) / 2
-        const rx = Math.abs(item.end.x - item.start.x) / 2
-        const ry = Math.abs(item.end.y - item.start.y) / 2
-        this.ctx.beginPath()
-        this.ctx.ellipse(cx, cy, Math.max(rx, 1), Math.max(ry, 1), 0, 0, Math.PI * 2)
-        this.ctx.stroke()
-      }
-      this.ctx.restore()
-    },
-    redrawAll() {
-      this.fillWhiteBackground()
-      this.strokes.forEach((s) => this.drawItem(s))
-    },
-    handleUndoStroke() {
-      if (this.strokes.length === 0) return
-      const popped = this.strokes.pop()
-      if (popped) this.redoStack.push(popped)
-      this.redrawAll()
-    },
-    handleRedoFromPanel() {
-      if (this.redoStack.length === 0) return
-      const restored = this.redoStack.pop()
-      if (restored) this.strokes.push(restored)
-      this.redrawAll()
-      this.closeActivePanel()
-    },
-    handleClearFromPanel() {
-      if (this.strokes.length === 0) return
-      this.strokes = []
-      this.redoStack = []
-      this.fillWhiteBackground()
-      this.closeActivePanel()
-    },
-    handleCancel() {
-      this.$emit('update:show', false)
-    },
-    handleConfirm() {
-      if (this.strokes.length === 0 || this.isExporting || !this.canvasNode) {
-        return
-      }
-      this.isExporting = true
-      uni.canvasToTempFilePath(
-        {
-          canvas: this.canvasNode,
-          fileType: 'png',
-          quality: 0.92,
-          success: (res) => {
-            this.isExporting = false
-            if (res?.tempFilePath) {
-              this.$emit('confirm', res.tempFilePath)
-              this.$emit('update:show', false)
-            }
-          },
-          fail: () => {
-            this.isExporting = false
-            uni.showToast({ title: '生成手绘图片失败', icon: 'none' })
-          }
-        },
-        this
-      )
+      fixedCanvasWidth.value = info.width;
+      fixedCanvasHeight.value = info.height;
+
+      canvas.width = info.width * dpr;
+      canvas.height = info.height * dpr;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      context.scale(dpr, dpr);
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+
+      canvasNode = canvas;
+      ctx = context;
+      canvasWidth = info.width;
+      canvasHeight = info.height;
+      canvasRect = { left: info.left ?? 0, top: info.top ?? 0 };
+      fillWhiteBackground();
+    });
+};
+
+watch(
+  () => props.show,
+  (val) => {
+    if (val) {
+      strokes.value = [];
+      redoStack.value = [];
+      activeTool.value = 'pen';
+      activePanel.value = '';
+      isExporting.value = false;
+      fixedCanvasWidth.value = 0;
+      fixedCanvasHeight.value = 0;
+      snapshotUrl.value = '';
+      nextTick(() => {
+        if (initTimer) clearTimeout(initTimer);
+        initTimer = setTimeout(() => {
+          initTimer = null;
+          initCanvas();
+        }, 80);
+      });
     }
   }
+);
+
+onUnmounted(() => {
+  if (initTimer) {
+    clearTimeout(initTimer);
+    initTimer = null;
+  }
+});
+
+interface TouchLike {
+  x?: number;
+  y?: number;
+  clientX?: number;
+  clientY?: number;
 }
+
+interface TouchEventLike {
+  touches?: ArrayLike<TouchLike>;
+  changedTouches?: ArrayLike<TouchLike>;
+}
+
+const getPoint = (e: TouchEventLike): SketchPoint | null => {
+  const touch = e?.touches?.[0] ?? e?.changedTouches?.[0];
+  if (!touch) return null;
+  if (typeof touch.x === 'number' && typeof touch.y === 'number') {
+    return { x: touch.x, y: touch.y };
+  }
+  const rect = canvasRect ?? { left: 0, top: 0 };
+  return {
+    x: (touch.clientX ?? 0) - rect.left,
+    y: (touch.clientY ?? 0) - rect.top,
+  };
+};
+
+const closeActivePanel = () => {
+  activePanel.value = '';
+  snapshotUrl.value = '';
+};
+
+const selectTool = (tool: SketchTool) => {
+  activeTool.value = tool;
+  closeActivePanel();
+};
+
+const togglePanel = (panel: Exclude<SketchPanel, ''>) => {
+  if (activePanel.value === panel) {
+    closeActivePanel();
+    return;
+  }
+  if (!canvasNode) {
+    activePanel.value = panel;
+    return;
+  }
+  // 先截取当前画布为静态图，避免原生 canvas 突破 overflow:hidden 挡住下方抽屉
+  uni.canvasToTempFilePath(
+    {
+      canvas: canvasNode as unknown as string,
+      fileType: 'png',
+      quality: 0.9,
+      success: (res: { tempFilePath?: string }) => {
+        snapshotUrl.value = res?.tempFilePath ?? '';
+        activePanel.value = panel;
+      },
+      fail: () => {
+        activePanel.value = panel;
+      },
+    } as unknown as Parameters<typeof uni.canvasToTempFilePath>[0],
+    instance?.proxy
+  );
+};
+
+const selectShape = (shapeKey: 'line' | 'arrow' | 'rect' | 'circle') => {
+  activeTool.value = shapeKey;
+  closeActivePanel();
+};
+
+const selectColor = (c: string) => {
+  activeColor.value = c;
+  if (activeTool.value === 'eraser') {
+    activeTool.value = 'pen';
+  }
+};
+
+const onTouchStart = (e: TouchEventLike) => {
+  if (activePanel.value) {
+    activePanel.value = '';
+    return;
+  }
+  if (!ctx) return;
+  const pt = getPoint(e);
+  if (!pt) return;
+  isDrawing.value = true;
+
+  if (activeTool.value === 'pen' || activeTool.value === 'eraser') {
+    const isEraser = activeTool.value === 'eraser';
+    const color = isEraser ? '#FFFFFF' : activeColor.value;
+    const width = isEraser ? Math.max(activeWidth.value * 2.6, 14) : activeWidth.value;
+    currentItem = {
+      kind: 'freehand',
+      color,
+      width,
+      points: [pt],
+    };
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(pt.x, pt.y, width / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    currentItem = {
+      kind: activeTool.value,
+      color: activeColor.value,
+      width: activeWidth.value,
+      start: pt,
+      end: pt,
+    };
+  }
+};
+
+const onTouchMove = (e: TouchEventLike) => {
+  if (!isDrawing.value || !ctx || !currentItem) return;
+  const pt = getPoint(e);
+  if (!pt) return;
+
+  if (currentItem.kind === 'freehand') {
+    const pts = currentItem.points;
+    const last = pts[pts.length - 1];
+    if (last && Math.hypot(pt.x - last.x, pt.y - last.y) < 1.5) return;
+    pts.push(pt);
+
+    ctx.beginPath();
+    ctx.strokeStyle = currentItem.color;
+    ctx.lineWidth = currentItem.width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (pts.length >= 3) {
+      const p1 = pts[pts.length - 2];
+      const prevMid = {
+        x: (pts[pts.length - 3].x + p1.x) / 2,
+        y: (pts[pts.length - 3].y + p1.y) / 2,
+      };
+      const curMid = {
+        x: (p1.x + pt.x) / 2,
+        y: (p1.y + pt.y) / 2,
+      };
+      ctx.moveTo(prevMid.x, prevMid.y);
+      ctx.quadraticCurveTo(p1.x, p1.y, curMid.x, curMid.y);
+    } else {
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.stroke();
+  } else {
+    currentItem.end = pt;
+    redrawAll();
+    drawSketchItem(ctx, currentItem);
+  }
+};
+
+const onTouchEnd = () => {
+  if (!isDrawing.value) return;
+  isDrawing.value = false;
+  if (currentItem) {
+    if (currentItem.kind === 'freehand') {
+      if (currentItem.points.length > 0) {
+        strokes.value.push(currentItem);
+        redoStack.value = [];
+      }
+    } else {
+      const dx = currentItem.end.x - currentItem.start.x;
+      const dy = currentItem.end.y - currentItem.start.y;
+      if (Math.hypot(dx, dy) >= 4) {
+        strokes.value.push(currentItem);
+        redoStack.value = [];
+      } else {
+        redrawAll();
+      }
+    }
+  }
+  currentItem = null;
+};
+
+const handleUndoStroke = () => {
+  if (strokes.value.length === 0) return;
+  const popped = strokes.value.pop();
+  if (popped) redoStack.value.push(popped);
+  redrawAll();
+};
+
+const handleRedoFromPanel = () => {
+  if (redoStack.value.length === 0) return;
+  const restored = redoStack.value.pop();
+  if (restored) strokes.value.push(restored);
+  redrawAll();
+  closeActivePanel();
+};
+
+const handleClearFromPanel = () => {
+  if (strokes.value.length === 0) return;
+  strokes.value = [];
+  redoStack.value = [];
+  fillWhiteBackground();
+  closeActivePanel();
+};
+
+const handleCancel = () => {
+  emit('update:show', false);
+};
+
+const handleConfirm = () => {
+  if (strokes.value.length === 0 || isExporting.value || !canvasNode) {
+    return;
+  }
+  isExporting.value = true;
+  uni.canvasToTempFilePath(
+    {
+      canvas: canvasNode as unknown as string,
+      fileType: 'png',
+      quality: 0.92,
+      success: (res: { tempFilePath?: string }) => {
+        isExporting.value = false;
+        if (res?.tempFilePath) {
+          emit('confirm', res.tempFilePath);
+          emit('update:show', false);
+        }
+      },
+      fail: () => {
+        isExporting.value = false;
+        uni.showToast({ title: '生成手绘图片失败', icon: 'none' });
+      },
+    } as unknown as Parameters<typeof uni.canvasToTempFilePath>[0],
+    instance?.proxy
+  );
+};
 </script>
 
 <style lang="scss">

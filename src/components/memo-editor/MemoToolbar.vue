@@ -1,194 +1,34 @@
 <template>
   <view class="hm-toolbar-wrap" :style="dockPositionStyle">
-    <!-- 方案 1：语义分组轻卡片面板（样式 / 更多）+ 底部对准指示三角 -->
-    <view v-if="!isIdleEmpty && curTool === 'style' && isShowPanel" class="hm-panel-card" @tap.stop>
-      <!-- 第一组：行内样式（粗体 / 斜体 / 删除线） -->
-      <view class="hm-panel-grid hm-panel-3col">
-        <view
-          v-for="item in inlineStyleTools"
-          :key="item.title"
-          class="hm-style-item"
-          :class="{ 'hm-item-active': isFormatActive(item) }"
-          @touchend.stop.prevent="onToolStyleItem(item)"
-          @tap.stop="onToolStyleItem(item)"
-        >
-          <text class="iconfont" :class="item.icon"></text>
-          <text class="hm-style-title">{{ item.title }}</text>
-        </view>
-      </view>
+    <!-- 样式面板 -->
+    <toolbar-style-panel
+      v-if="!isIdleEmpty && curTool === 'style' && isShowPanel"
+      :inline-tools="inlineStyleTools"
+      :block-tools="blockStyleTools"
+      :is-format-active="isFormatActive"
+      @select="onToolStyleItem"
+    />
 
-      <view class="hm-panel-divider"></view>
-
-      <!-- 第二组：块级格式（3×3） -->
-      <view class="hm-panel-grid hm-panel-3col">
-        <view
-          v-for="item in blockStyleTools"
-          :key="item.title"
-          class="hm-style-item"
-          :class="{ 'hm-item-active': isFormatActive(item) }"
-          @touchend.stop.prevent="onToolStyleItem(item)"
-          @tap.stop="onToolStyleItem(item)"
-        >
-          <text class="iconfont" :class="item.icon"></text>
-          <text class="hm-style-title">{{ item.title }}</text>
-        </view>
-      </view>
-      <view class="hm-panel-arrow hm-arrow-style"></view>
-    </view>
-
-    <view
+    <!-- 更多面板 + 二级原位表单 -->
+    <toolbar-more-panel
       v-if="!isIdleEmpty && curTool === 'more' && isShowPanel"
-      class="hm-panel-card"
-      @tap.stop
-    >
-      <template v-if="!subPanel">
-        <!-- 第一组：内容插入（图片 / 手绘 / 标签） -->
-        <view class="hm-panel-grid hm-panel-3col">
-          <view
-            v-for="item in moreInsertTools"
-            :key="item.title"
-            class="hm-style-item"
-            @touchend.stop.prevent="onToolMoreItem(item)"
-            @tap.stop="onToolMoreItem(item)"
-          >
-            <image
-              v-if="item.name === 'sketch'"
-              :src="iconSet.sketchPanel"
-              class="hm-panel-svg"
-              mode="aspectFit"
-            />
-            <text v-else class="iconfont" :class="item.icon"></text>
-            <text class="hm-style-title">{{ item.title }}</text>
-          </view>
-        </view>
+      ref="morePanelRef"
+      :insert-tools="moreInsertTools"
+      :action-tools="moreActionTools"
+      :sub-panel="subPanel"
+      :tags="tags"
+      :sketch-icon="iconSet.sketchPanel"
+      :redo-icon="iconSet.redoPanel"
+      @select-tool="onToolMoreItem"
+      @back="backToMoreGrid"
+      @confirm="onMoreItemConfirm"
+      @select-tag="onSelectTag"
+      @sub-input-focus="onSubInputFocus"
+      @sub-input-blur="onSubInputBlur"
+      @close="closePanel"
+    />
 
-        <view class="hm-panel-divider"></view>
-
-        <!-- 第二组：历史与清理（链接 / 重做 / 清空） -->
-        <view class="hm-panel-grid hm-panel-3col">
-          <view
-            v-for="item in moreActionTools"
-            :key="item.title"
-            class="hm-style-item"
-            :class="{ 'hm-more-danger': item.name === 'clear' }"
-            @touchend.stop.prevent="onToolMoreItem(item)"
-            @tap.stop="onToolMoreItem(item)"
-          >
-            <image
-              v-if="item.name === 'redo'"
-              :src="iconSet.redoPanel"
-              class="hm-panel-svg"
-              mode="aspectFit"
-            />
-            <text v-else class="iconfont" :class="item.icon"></text>
-            <text class="hm-style-title">{{ item.title }}</text>
-          </view>
-        </view>
-      </template>
-
-      <!-- 方案 2：在原悬浮卡片内原位切换二级面板（图片 / 标签 / 链接，无全屏灰遮罩） -->
-      <view v-else class="hm-sub-panel">
-        <view class="hm-sub-header">
-          <view class="hm-sub-back" @tap.stop="backToMoreGrid">
-            <text class="hm-sub-back-arrow">‹</text>
-            <text>返回</text>
-          </view>
-          <text class="hm-sub-title">{{ subPanelTitle }}</text>
-          <view
-            v-if="subPanel !== 'topic'"
-            class="hm-sub-confirm"
-            @tap.stop="confirmSubPanel"
-          >
-            <text>确认</text>
-          </view>
-          <view v-else class="hm-sub-placeholder"></view>
-        </view>
-
-        <!-- 插入图片 -->
-        <view v-if="subPanel === 'image'" class="hm-sub-form">
-          <view class="hm-sub-row">
-            <text class="hm-sub-label">本地</text>
-            <view class="hm-sub-upload-btn" @tap.stop="selectSubImage">
-              <text>+ 从相册选择图片</text>
-            </view>
-          </view>
-          <view class="hm-sub-row">
-            <text class="hm-sub-label">网址</text>
-            <input
-              v-model="imageForm.link"
-              type="text"
-              class="hm-sub-input"
-              :adjust-position="false"
-              placeholder="输入网络图片 URL（可选）"
-              @focus="onSubInputFocus"
-              @blur="onSubInputBlur"
-            />
-          </view>
-        </view>
-
-        <!-- 添加链接 -->
-        <view v-if="subPanel === 'link'" class="hm-sub-form">
-          <view class="hm-sub-row">
-            <text class="hm-sub-label">地址</text>
-            <input
-              v-model="linkForm.link"
-              type="text"
-              class="hm-sub-input"
-              :adjust-position="false"
-              placeholder="https://..."
-              @focus="onSubInputFocus"
-              @blur="onSubInputBlur"
-            />
-          </view>
-          <view class="hm-sub-row">
-            <text class="hm-sub-label">文本</text>
-            <input
-              v-model="linkForm.text"
-              type="text"
-              class="hm-sub-input"
-              :adjust-position="false"
-              placeholder="显示文本（可选）"
-              @focus="onSubInputFocus"
-              @blur="onSubInputBlur"
-            />
-          </view>
-        </view>
-
-        <!-- 添加标签 -->
-        <view v-if="subPanel === 'topic'" class="hm-sub-form">
-          <view class="hm-sub-topic-row">
-            <input
-              v-model="customTag"
-              type="text"
-              class="hm-sub-input"
-              :adjust-position="false"
-              placeholder="输入新标签名（无需 #）"
-              @focus="onSubInputFocus"
-              @blur="onSubInputBlur"
-              @confirm="confirmCustomTag"
-            />
-            <view class="hm-sub-insert-btn" @tap.stop="confirmCustomTag">插入</view>
-          </view>
-          <view v-if="tags.length > 0" class="hm-sub-tags">
-            <view
-              v-for="tag in tags"
-              :key="tag"
-              class="hm-sub-tag-chip"
-              @tap.stop="onSelectTag(tag)"
-            >
-              #{{ tag }}
-            </view>
-          </view>
-          <text v-else class="hm-sub-empty">
-            暂无历史标签，可在上方输入后插入
-          </text>
-        </view>
-      </view>
-
-      <view class="hm-panel-arrow hm-arrow-more"></view>
-    </view>
-
-    <!-- 二合一智能灵动胶囊岛：首次空态居中，进入后落底向左挤出工具栏 -->
+    <!-- 二合一智能灵动胶囊岛 -->
     <view class="hm-dock-row">
       <view
         class="hm-capsule-bar"
@@ -247,7 +87,7 @@
             hover-class="hm-btn-hover"
             :hover-start-time="0"
             :hover-stay-time="70"
-            @tap.stop="$emit('openSettings')"
+            @tap.stop="emit('openSettings')"
           >
             <image :src="iconSet.gear" class="hm-dock-svg" mode="aspectFit" />
           </view>
@@ -264,7 +104,7 @@
               paddingRight: isIdleEmpty ? '10px' : '0px',
               transition: 'padding 0.36s cubic-bezier(0.16, 1, 0.3, 1)',
             }"
-            @tap.stop="$emit('openHistory')"
+            @tap.stop="emit('openHistory')"
           >
             <image :src="iconSet.cards" class="hm-dock-svg" mode="aspectFit" />
             <view class="hm-count-shell" :style="countBadgeStyle">
@@ -272,7 +112,7 @@
             </view>
           </view>
 
-          <!-- 新建按钮：无内容时完全收起零占位，有内容时平滑挤出（图标 + 新建文字） -->
+          <!-- 新建按钮：无内容时完全收起零占位，有内容时平滑挤出 -->
           <view
             class="hm-dock-new-btn"
             :style="newBtnStyle"
@@ -295,14 +135,16 @@
   </view>
 </template>
 
-<script>
-/**
- * MemoToolbar 二合一智能灵动胶囊工具栏（方案 A，融合 FloatingDock 动效）
- */
-import store from './editorStore.js'
-import { toolList, styleToolList, moreToolList } from './editorTools.js'
-import { addImage } from './editorUtils.js'
-import { uploadImageWithConfiguredHost } from '@/services/imageHostService'
+<script setup lang="ts">
+import { ref, computed, watch, toRef, nextTick, getCurrentInstance, onUnmounted } from 'vue';
+import store from '@/components/memo-editor/editorStore.js';
+import {
+  toolList as rawToolList,
+  styleToolList as rawStyleToolList,
+  moreToolList as rawMoreToolList,
+} from '@/components/memo-editor/editorTools.js';
+import { addImage } from '@/components/memo-editor/editorUtils.js';
+import { uploadImageWithConfiguredHost } from '@/services/imageHostService';
 import {
   getGearIcon,
   getCardsIcon,
@@ -311,662 +153,436 @@ import {
   getUndoIcon,
   getRedoIcon,
   getSketchIcon,
-  getMoreIcon
-} from '@/utils/iconUtil'
-import MemoSketchModal from './MemoSketchModal.vue'
+  getMoreIcon,
+} from '@/utils/iconUtil';
+import MemoSketchModal from './MemoSketchModal.vue';
+import ToolbarStylePanel, { type StyleToolItem } from './ToolbarStylePanel.vue';
+import ToolbarMorePanel, { type MoreToolItem } from './ToolbarMorePanel.vue';
+import { useToolbarKeyboard } from './useToolbarKeyboard';
 
-export default {
+interface ToolbarEditorCtx {
+  undo: () => void;
+  redo: () => void;
+  blur?: () => void;
+  insertDivider: () => void;
+  removeFormat: () => void;
+  insertText: (opts: { text: string }) => void;
+  format: (name: string, value?: string | number | boolean) => void;
+}
+
+interface MoreConfirmPayload {
+  name: string;
+  link?: string;
+  text?: string;
+  file?: Array<{ path: string }>;
+}
+
+interface Props {
+  totalCount?: number;
+  canCreateNew?: boolean;
+  isIdleEmpty?: boolean;
+  isDark?: string;
+  tags?: string[];
+}
+
+defineOptions({
   name: 'MemoToolbar',
   // #ifdef MP-WEIXIN
   options: {
     addGlobalClass: true,
     virtualHost: true,
-    styleIsolation: 'shared'
+    styleIsolation: 'shared',
   },
   // #endif
-  components: {
-    MemoSketchModal
-  },
-  props: {
-    totalCount: {
-      type: Number,
-      default: 0
-    },
-    canCreateNew: {
-      type: Boolean,
-      default: false
-    },
-    isIdleEmpty: {
-      type: Boolean,
-      default: true
-    },
-    isDark: {
-      type: String,
-      default: 'light'
-    },
-    tags: {
-      type: Array,
-      default: () => []
-    }
-  },
-  emits: [
-    'toolMoreItem',
-    'moreItemConfirm',
-    'keyboardChange',
-    'changeMorePop',
-    'changeTool',
-    'tapTool',
-    'tapStyle',
-    'openSettings',
-    'openHistory',
-    'createNew',
-    'keepEditing',
-    'sketchOpenChange'
-  ],
-  data() {
-    return {
-      toolList,
-      styleToolList,
-      moreToolList,
-      curTool: 'style',
-      subPanel: '',
-      showPanel: false,
-      showSketchModal: false,
-      imageForm: { link: '', file: [] },
-      linkForm: { link: '', text: '' },
-      customTag: '',
-      keyboardHeight: 0,
-      maxKeyboardHeight: 0,
-      baseWinHeight: 0,
-      statusBarHeight: 0,
-      isAndroid: false,
-      keyboardLiftPx: 0,
-      keyboardMeasureTimer: null,
-      isDockHidden: false,
-      holdIdleForFade: false,
-      dockRevealFallbackTimer: null,
-      idleBottomPx: 0,
-      restBottomPx: 0,
-      isSubInputFocused: false,
-      subInputBlurTimer: null,
-      lastTriggerAt: 0,
-      flashCount: false,
-      flashCountTimer: null
-    }
-  },
-  computed: {
-    formats() {
-      return store.actions.getFormats()
-    },
-    subPanelTitle() {
-      const target = this.moreToolList.find((item) => item.name === this.subPanel)
-      return target ? target.title : ''
-    },
-    inlineStyleTools() {
-      return this.styleToolList.slice(0, 3)
-    },
-    blockStyleTools() {
-      return this.styleToolList.slice(3)
-    },
-    moreInsertTools() {
-      return this.moreToolList.slice(0, 3)
-    },
-    moreActionTools() {
-      return this.moreToolList.slice(3)
-    },
-    hasActiveStyleFormat() {
-      if (!this.formats) return false
-      return this.styleToolList.some((item) => this.isFormatActive(item))
-    },
-    isShowPanel() {
-      if (this.isIdleEmpty || !this.curTool) return false
-      return this.showPanel
-    },
-    showNewBtn() {
-      return this.canCreateNew && !this.isIdleEmpty
-    },
-    computedBottomPx() {
-      if (this.isIdleEmpty || this.holdIdleForFade) {
-        return this.idleBottomPx
-      }
-      if (this.isSubInputFocused && this.keyboardHeight > 0) {
-        return this.keyboardHeight + 12
-      }
-      if (this.keyboardLiftPx > 0) {
-        return this.keyboardLiftPx + 12
-      }
-      return this.restBottomPx
-    },
-    dockPositionStyle() {
-      // 空态居中展示（无键盘，位置稳定）
-      if (this.isIdleEmpty) {
-        return {
-          bottom:
-            this.idleBottomPx > 0
-              ? `${this.idleBottomPx}px`
-              : 'calc(env(safe-area-inset-bottom) + 37vh)',
-          transition: 'bottom 0.36s cubic-bezier(0.16, 1, 0.3, 1)'
-        }
-      }
-      // 淡出期间原地保持 idleBottomPx，绝不先跳到底部再淡出（透明度与缩放动效落在子元素 .hm-capsule-bar 上，不干扰外层测高）
-      if (this.holdIdleForFade) {
-        return {
-          bottom:
-            this.idleBottomPx > 0
-              ? `${this.idleBottomPx}px`
-              : 'calc(env(safe-area-inset-bottom) + 37vh)'
-        }
-      }
-      // 仅二级面板 <input :adjust-position="false"> 聚焦时由 CSS 抬高
-      if (this.isSubInputFocused && this.keyboardHeight > 0) {
-        return {
-          bottom: `${this.keyboardHeight + 12}px`,
-          transition: 'bottom 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-        }
-      }
-      // 编辑态：原生已推起时保持 restBottomPx；未推起时仅补实测差额
-      if (this.keyboardLiftPx > 0) {
-        return {
-          bottom: `${this.keyboardLiftPx + 12}px`
-        }
-      }
-      return {
-        bottom:
-          this.restBottomPx > 0
-            ? `${this.restBottomPx}px`
-            : 'calc(env(safe-area-inset-bottom) + 16px)',
-        transition:
-          this.keyboardHeight > 0 || this.isDockHidden
-            ? 'none'
-            : 'bottom 0.36s cubic-bezier(0.16, 1, 0.3, 1)'
-      }
-    },
-    toolsShellStyle() {
-      if (!this.isIdleEmpty) {
-        return {
-          maxWidth: '160px',
-          opacity: 1,
-          pointerEvents: 'auto',
-          transition: 'all 0.36s cubic-bezier(0.16, 1, 0.3, 1)'
-        }
-      }
-      return {
-        maxWidth: '0px',
-        opacity: 0,
-        pointerEvents: 'none',
-        transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-      }
-    },
-    countBadgeStyle() {
-      if (this.isIdleEmpty || this.flashCount) {
-        return {
-          maxWidth: '48px',
-          opacity: 1,
-          marginLeft: '6px',
-          transition: 'all 0.36s cubic-bezier(0.16, 1, 0.3, 1)'
-        }
-      }
-      return {
-        maxWidth: '0px',
-        opacity: 0,
-        marginLeft: '0px',
-        transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-      }
-    },
-    newBtnStyle() {
-      if (this.showNewBtn) {
-        return {
-          maxWidth: '96px',
-          opacity: 1,
-          marginLeft: '4px',
-          paddingLeft: '12px',
-          paddingRight: '12px',
-          transform: 'scale(1)',
-          pointerEvents: 'auto',
-          transition: 'all 0.36s cubic-bezier(0.16, 1, 0.3, 1)'
-        }
-      }
-      return {
-        maxWidth: '0px',
-        opacity: 0,
-        marginLeft: '0px',
-        paddingLeft: '0px',
-        paddingRight: '0px',
-        transform: 'scale(0.85)',
-        pointerEvents: 'none',
-        transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-      }
-    },
-    iconSet() {
-      const baseColor = this.isDark === 'dark' ? '#D4D4D8' : '#475569'
-      const panelColor = this.isDark === 'dark' ? '#F4F4F5' : '#1E293B'
-      const activeColor = this.isDark === 'dark' ? '#60A5FA' : '#2563EB'
-      return {
-        gear: getGearIcon(baseColor),
-        cards: getCardsIcon(baseColor),
-        plus: getPlusIcon('#FFFFFF'),
-        aa: getAaFormatIcon(baseColor),
-        aaActive: getAaFormatIcon(activeColor),
-        undo: getUndoIcon(baseColor),
-        redoPanel: getRedoIcon(panelColor),
-        sketchPanel: getSketchIcon(panelColor),
-        more: getMoreIcon(baseColor),
-        moreActive: getMoreIcon(activeColor)
-      }
-    }
-  },
-  watch: {
-    isIdleEmpty(newVal, oldVal) {
-      if (oldVal && !newVal && this.keyboardHeight <= 0) {
-        this.isDockHidden = true
-        this.holdIdleForFade = true
-        if (this.dockRevealFallbackTimer) {
-          clearTimeout(this.dockRevealFallbackTimer)
-        }
-        this.dockRevealFallbackTimer = setTimeout(() => {
-          this.dockRevealFallbackTimer = null
-          this.holdIdleForFade = false
-          this.$nextTick(() => {
-            this.isDockHidden = false
-          })
-        }, 550)
-      }
-    },
-    curTool(newVal) {
-      this.$emit('changeTool', newVal)
-    },
-    showSketchModal(newVal) {
-      const open = Boolean(newVal)
-      this.$emit('sketchOpenChange', open)
-      if (open) {
-        const editorCtx = this.getEditorCtx()
-        if (editorCtx && typeof editorCtx.blur === 'function') {
-          editorCtx.blur()
-        }
-        uni.hideKeyboard()
-      }
-    }
-  },
-  mounted() {
-    this.initLayoutMetrics()
-    // #ifndef H5
-    uni.onKeyboardHeightChange(this.keyboardChange)
-    // #endif
-  },
-  unmounted() {
-    if (this.flashCountTimer) {
-      clearTimeout(this.flashCountTimer)
-      this.flashCountTimer = null
-    }
-    if (this.subInputBlurTimer) {
-      clearTimeout(this.subInputBlurTimer)
-      this.subInputBlurTimer = null
-    }
-    if (this.keyboardMeasureTimer) {
-      clearTimeout(this.keyboardMeasureTimer)
-      this.keyboardMeasureTimer = null
-    }
-    if (this.dockRevealFallbackTimer) {
-      clearTimeout(this.dockRevealFallbackTimer)
-      this.dockRevealFallbackTimer = null
-    }
-    // #ifndef H5
-    uni.offKeyboardHeightChange(this.keyboardChange)
-    // #endif
-  },
-  methods: {
-    handleCreateNew() {
-      if (this.shouldIgnoreDuplicateTrigger()) return
-      this.triggerCountFlash()
-      this.$emit('createNew')
-    },
-    triggerCountFlash() {
-      if (this.flashCountTimer) {
-        clearTimeout(this.flashCountTimer)
-      }
-      this.flashCount = true
-      this.flashCountTimer = setTimeout(() => {
-        this.flashCount = false
-        this.flashCountTimer = null
-      }, 1600)
-    },
-    shouldIgnoreDuplicateTrigger() {
-      const now = Date.now()
-      if (now - this.lastTriggerAt < 240) {
-        return true
-      }
-      this.lastTriggerAt = now
-      return false
-    },
-    onKeepEditing() {
-      this.$emit('keepEditing')
-    },
-    getEditorCtx() {
-      const eid = store.actions.getEID()
-      return store.actions.getEditor(eid)
-    },
-    isFormatActive(item) {
-      if (!item || !this.formats) return false
-      if (item.name === 'header') {
-        const val = this.formats.header
-        return Boolean(val) && val !== 'none'
-      }
-      if (item.name === 'blockquote') {
-        return Boolean(this.formats.backgroundColor) && Number(this.formats.indent ?? 0) > 0
-      }
-      return item.value ? this.formats[item.name] === item.value : Boolean(this.formats[item.name])
-    },
-    isMainToolActive(name) {
-      return this.isShowPanel && this.curTool === name
-    },
-    onTool(name) {
-      if (this.shouldIgnoreDuplicateTrigger()) return
-      this.$emit('keepEditing')
-      const editorCtx = this.getEditorCtx()
-      if (!editorCtx || !name) return
+});
 
-      this.$emit('tapTool', { name })
+const props = withDefaults(defineProps<Props>(), {
+  totalCount: 0,
+  canCreateNew: false,
+  isIdleEmpty: true,
+  isDark: 'light',
+  tags: () => [],
+});
 
-      switch (name) {
-        case 'undo':
-          editorCtx.undo()
-          break
-        case 'style':
-        case 'more':
-          if (this.isShowPanel && this.curTool === name) {
-            this.showPanel = false
-            this.subPanel = ''
-          } else {
-            this.curTool = name
-            this.subPanel = ''
-            this.showPanel = true
-          }
-          break
-      }
-    },
-    onToolStyleItem(item) {
-      if (this.shouldIgnoreDuplicateTrigger()) return
-      this.$emit('keepEditing')
-      const { name, value } = item || {}
-      if (!name) return
-      this.$emit('tapStyle', { name, value })
+const emit = defineEmits<{
+  (e: 'toolMoreItem', item: MoreToolItem): void;
+  (e: 'moreItemConfirm', payload: MoreConfirmPayload): void;
+  (e: 'keyboardChange', payload: { height?: number }): void;
+  (e: 'changeTool', tool: string): void;
+  (e: 'tapTool', payload: { name: string }): void;
+  (e: 'tapStyle', payload: { name: string; value?: string | number | boolean }): void;
+  (e: 'openSettings'): void;
+  (e: 'openHistory'): void;
+  (e: 'createNew'): void;
+  (e: 'keepEditing'): void;
+  (e: 'sketchOpenChange', open: boolean): void;
+}>();
 
-      const editorCtx = this.getEditorCtx()
-      if (!editorCtx) return
+const instance = getCurrentInstance();
 
-      switch (name) {
-        case 'divider':
-          editorCtx.insertDivider()
-          this.showPanel = false
-          break
-        case 'removeformat':
-          uni.showModal({
-            title: '提示',
-            content: '是否清除当前选区样式？',
-            success: ({ confirm }) => {
-              if (confirm) {
-                editorCtx.removeFormat()
-              }
-              this.showPanel = false
-            }
-          })
-          break
-        case 'header': {
-          // 微信小程序 <editor> 通过再次传入当前标题级别（如 'H2'）来取消标题
-          const raw = this.formats?.header
-          const activeTag =
-            raw && raw !== 'none'
-              ? typeof raw === 'number'
-                ? `H${raw}`
-                : String(raw).toUpperCase()
-              : ''
-          editorCtx.format('header', activeTag || 'H2')
-          this.showPanel = false
-          break
-        }
-        case 'blockquote': {
-          // 微信小程序 <editor> 原生不支持 blockquote，使用缩进 + 浅底色 + 段落间距模拟引用块
-          const isQuoted =
-            Boolean(this.formats?.backgroundColor) && Number(this.formats?.indent ?? 0) > 0
-          if (isQuoted) {
-            editorCtx.format('indent', '-1')
-            editorCtx.format('backgroundColor', false)
-            editorCtx.format('color', false)
-            editorCtx.format('marginTop', false)
-            editorCtx.format('marginBottom', false)
-          } else {
-            const dark = this.isDark === 'dark'
-            editorCtx.format('indent', '+1')
-            editorCtx.format('backgroundColor', dark ? '#1E293B' : '#F1F5F9')
-            editorCtx.format('color', dark ? '#94A3B8' : '#475569')
-            editorCtx.format('marginTop', '6px')
-            editorCtx.format('marginBottom', '6px')
-          }
-          this.showPanel = false
-          break
-        }
-        default:
-          editorCtx.format(name, value)
-          this.showPanel = false
-          break
-      }
-    },
-    onToolMoreItem(item) {
-      if (this.shouldIgnoreDuplicateTrigger()) return
-      const { name, value } = item || {}
-      if (!name) return
-      const editorCtx = this.getEditorCtx()
+const toolList = rawToolList as Array<{ title: string; name: string }>;
+const styleToolList = rawStyleToolList as StyleToolItem[];
+const moreToolList = rawMoreToolList as MoreToolItem[];
 
-      if (name === 'sketch') {
-        this.showPanel = false
-        if (editorCtx && typeof editorCtx.blur === 'function') {
-          editorCtx.blur()
-        }
-        uni.hideKeyboard()
-        this.showSketchModal = true
-        return
-      }
-      this.$emit('keepEditing')
-      if (name === 'undo' && editorCtx) {
-        editorCtx.undo()
-        return
-      }
-      if (name === 'redo' && editorCtx) {
-        editorCtx.redo()
-        return
-      }
+const curTool = ref('style');
+const subPanel = ref('');
+const showPanel = ref(false);
+const showSketchModal = ref(false);
+const isSubInputFocused = ref(false);
+const flashCount = ref(false);
+const morePanelRef = ref<{ resetForms?: () => void } | null>(null);
 
-      if (value === 'popup') {
-        this.resetSubForms()
-        this.subPanel = name
-        return
-      }
+let subInputBlurTimer: ReturnType<typeof setTimeout> | null = null;
+let flashCountTimer: ReturnType<typeof setTimeout> | null = null;
+let lastTriggerAt = 0;
 
-      // 一次性动作（清空等）统一收起当前卡片面板
-      this.showPanel = false
-      this.subPanel = ''
-      this.$emit('toolMoreItem', { name, value })
-    },
-    backToMoreGrid() {
-      this.subPanel = ''
-      this.resetSubForms()
-    },
-    resetSubForms() {
-      this.imageForm = { link: '', file: [] }
-      this.linkForm = { link: '', text: '' }
-      this.customTag = ''
-    },
-    selectSubImage() {
-      uni.chooseImage({
-        count: 9,
-        sizeType: ['compressed'],
-        success: (res) => {
-          const paths = Array.isArray(res.tempFilePaths) ? res.tempFilePaths : []
-          if (paths.length === 0) return
-          this.$emit('moreItemConfirm', {
-            name: 'image',
-            link: '',
-            file: paths.map((path) => ({ path }))
-          })
-          this.closePanel()
-        }
-      })
-    },
-    confirmCustomTag() {
-      const clean = (this.customTag || '').trim().replace(/^#/, '')
-      if (!clean) return
-      this.onSelectTag(clean)
-    },
-    confirmSubPanel() {
-      if (this.subPanel === 'image') {
-        this.$emit('moreItemConfirm', { name: 'image', ...this.imageForm })
-      } else if (this.subPanel === 'link') {
-        this.$emit('moreItemConfirm', { name: 'link', ...this.linkForm })
-      }
-      this.closePanel()
-    },
-    async onSketchConfirm(tempFilePath) {
-      if (!tempFilePath) return
-      await this.$nextTick()
-      await addImage(
-        async () => {
-          const res = await uploadImageWithConfiguredHost(tempFilePath)
-          if (res.warning) {
-            uni.showToast({ title: res.warning, icon: 'none', duration: 2200 })
-          }
-          return [{ path: res.url }]
-        },
-        { srcFiled: 'path' }
-      )
-    },
-    onSelectTag(tag) {
-      const clean = (tag || '').trim().replace(/^#/, '')
-      if (!clean) return
-      const editorCtx = this.getEditorCtx()
-      if (editorCtx) {
-        editorCtx.insertText({ text: ` #${clean} ` })
-      }
-      this.closePanel()
-    },
-    onSubInputFocus() {
-      if (this.subInputBlurTimer) {
-        clearTimeout(this.subInputBlurTimer)
-        this.subInputBlurTimer = null
-      }
-      this.isSubInputFocused = true
-    },
-    onSubInputBlur() {
-      if (this.subInputBlurTimer) {
-        clearTimeout(this.subInputBlurTimer)
-      }
-      this.subInputBlurTimer = setTimeout(() => {
-        this.isSubInputFocused = false
-        this.subInputBlurTimer = null
-      }, 80)
-    },
-    closePanel() {
-      this.showPanel = false
-      this.subPanel = ''
-      this.isSubInputFocused = false
-      this.resetSubForms()
-    },
-    initLayoutMetrics() {
-      try {
-        const info = typeof uni.getWindowInfo === 'function' ? uni.getWindowInfo() : null
-        const dev = typeof uni.getDeviceInfo === 'function' ? uni.getDeviceInfo() : null
-        const winH = info?.windowHeight ?? 0
-        this.statusBarHeight = info?.statusBarHeight ?? 0
-        this.isAndroid = dev?.platform === 'android'
-        try {
-          const savedMax = Number(uni.getStorageSync('hm_max_kb_height') || 0)
-          if (Number.isFinite(savedMax) && savedMax > 0) {
-            this.maxKeyboardHeight = savedMax
-          }
-        } catch {
-          // ignore
-        }
-        const safeBottom =
-          info?.safeAreaInsets?.bottom ??
-          (info?.screenHeight && info?.safeArea?.bottom
-            ? Math.max(0, info.screenHeight - info.safeArea.bottom)
-            : 0)
-        if (winH > 0) {
-          this.baseWinHeight = winH
-          this.idleBottomPx = Math.round(winH * 0.37) + safeBottom
-          this.restBottomPx = 16 + safeBottom
-        }
-      } catch {
-        // 忽略异常，回退默认 CSS 表达式
-      }
-    },
-    keyboardChange(e) {
-      const h = e?.height ?? 0
-      this.keyboardHeight = h
-      this.$emit('keyboardChange', e)
-      if (this.keyboardMeasureTimer) {
-        clearTimeout(this.keyboardMeasureTimer)
-        this.keyboardMeasureTimer = null
-      }
-      if (this.dockRevealFallbackTimer) {
-        clearTimeout(this.dockRevealFallbackTimer)
-        this.dockRevealFallbackTimer = null
-      }
-      if (h <= 0) {
-        this.keyboardLiftPx = 0
-        this.holdIdleForFade = false
-        this.isDockHidden = false
-        return
-      }
-      if (h > this.maxKeyboardHeight) {
-        this.maxKeyboardHeight = h
-        try {
-          uni.setStorageSync('hm_max_kb_height', h)
-        } catch {
-          // ignore
-        }
-      }
-      if (this.isIdleEmpty || this.isSubInputFocused) {
-        this.holdIdleForFade = false
-        this.isDockHidden = false
-        return
-      }
-      // 等待原生视口稳定后实测 rect.bottom + applied，先切到准确位置（仍隐藏）再淡入展示
-      this.keyboardMeasureTimer = setTimeout(() => {
-        this.keyboardMeasureTimer = null
-        if (this.keyboardHeight <= 0 || this.isSubInputFocused) {
-          this.holdIdleForFade = false
-          this.isDockHidden = false
-          return
-        }
-        const applied = this.computedBottomPx
-        uni.createSelectorQuery()
-          .in(this)
-          .select('.hm-toolbar-wrap')
-          .boundingClientRect((rect) => {
-            const bottom = Math.round(rect?.bottom ?? -1)
-            if (bottom > 0 && this.baseWinHeight > 0) {
-              const nativePushed = Math.max(0, this.baseWinHeight - (bottom + applied))
-              const remaining = Math.max(0, this.keyboardHeight - nativePushed)
-              // 结合本地持久化记录的真实键盘高度，仅在 Android 少报（如 218 < 256）且未推起时补齐差额
-              const deficit =
-                remaining > 4 &&
-                this.isAndroid &&
-                nativePushed < 20 &&
-                this.maxKeyboardHeight > this.keyboardHeight
-                  ? Math.min(this.statusBarHeight, this.maxKeyboardHeight - this.keyboardHeight)
-                  : 0
-              this.keyboardLiftPx = remaining > 4 ? remaining + deficit : 0
-            }
-            this.holdIdleForFade = false
-            this.$nextTick(() => {
-              this.isDockHidden = false
-            })
-          })
-          .exec()
-      }, 180)
-    }
+const isIdleEmptyRef = toRef(props, 'isIdleEmpty');
+
+const { isDockHidden, dockPositionStyle } = useToolbarKeyboard({
+  isIdleEmpty: isIdleEmptyRef,
+  isSubInputFocused,
+  getProxy: () => instance?.proxy,
+  onKeyboardChange: (e) => emit('keyboardChange', e),
+});
+
+const formats = computed(() => store.actions.getFormats() as Record<string, unknown>);
+const inlineStyleTools = computed(() => styleToolList.slice(0, 3));
+const blockStyleTools = computed(() => styleToolList.slice(3));
+const moreInsertTools = computed(() => moreToolList.slice(0, 3));
+const moreActionTools = computed(() => moreToolList.slice(3));
+
+const isFormatActive = (item: StyleToolItem): boolean => {
+  if (!item || !formats.value) return false;
+  if (item.name === 'header') {
+    const val = formats.value.header;
+    return Boolean(val) && val !== 'none';
   }
-}
+  if (item.name === 'blockquote') {
+    return Boolean(formats.value.backgroundColor) && Number(formats.value.indent ?? 0) > 0;
+  }
+  return item.value !== undefined
+    ? formats.value[item.name] === item.value
+    : Boolean(formats.value[item.name]);
+};
+
+const hasActiveStyleFormat = computed(() =>
+  styleToolList.some((item) => isFormatActive(item))
+);
+const isShowPanel = computed(() => !props.isIdleEmpty && Boolean(curTool.value) && showPanel.value);
+const showNewBtn = computed(() => props.canCreateNew && !props.isIdleEmpty);
+const isMainToolActive = (name: string) => isShowPanel.value && curTool.value === name;
+
+const toolsShellStyle = computed(() => {
+  if (!props.isIdleEmpty) {
+    return {
+      maxWidth: '160px',
+      opacity: 1,
+      pointerEvents: 'auto' as const,
+      transition: 'all 0.36s cubic-bezier(0.16, 1, 0.3, 1)',
+    };
+  }
+  return {
+    maxWidth: '0px',
+    opacity: 0,
+    pointerEvents: 'none' as const,
+    transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+  };
+});
+
+const countBadgeStyle = computed(() => {
+  if (props.isIdleEmpty || flashCount.value) {
+    return {
+      maxWidth: '48px',
+      opacity: 1,
+      marginLeft: '6px',
+      transition: 'all 0.36s cubic-bezier(0.16, 1, 0.3, 1)',
+    };
+  }
+  return {
+    maxWidth: '0px',
+    opacity: 0,
+    marginLeft: '0px',
+    transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+  };
+});
+
+const newBtnStyle = computed(() => {
+  if (showNewBtn.value) {
+    return {
+      maxWidth: '96px',
+      opacity: 1,
+      marginLeft: '4px',
+      paddingLeft: '12px',
+      paddingRight: '12px',
+      transform: 'scale(1)',
+      pointerEvents: 'auto' as const,
+      transition: 'all 0.36s cubic-bezier(0.16, 1, 0.3, 1)',
+    };
+  }
+  return {
+    maxWidth: '0px',
+    opacity: 0,
+    marginLeft: '0px',
+    paddingLeft: '0px',
+    paddingRight: '0px',
+    transform: 'scale(0.85)',
+    pointerEvents: 'none' as const,
+    transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+  };
+});
+
+const iconSet = computed(() => {
+  const baseColor = props.isDark === 'dark' ? '#D4D4D8' : '#475569';
+  const panelColor = props.isDark === 'dark' ? '#F4F4F5' : '#1E293B';
+  const activeColor = props.isDark === 'dark' ? '#60A5FA' : '#2563EB';
+  return {
+    gear: getGearIcon(baseColor),
+    cards: getCardsIcon(baseColor),
+    plus: getPlusIcon('#FFFFFF'),
+    aa: getAaFormatIcon(baseColor),
+    aaActive: getAaFormatIcon(activeColor),
+    undo: getUndoIcon(baseColor),
+    redoPanel: getRedoIcon(panelColor),
+    sketchPanel: getSketchIcon(panelColor),
+    more: getMoreIcon(baseColor),
+    moreActive: getMoreIcon(activeColor),
+  };
+});
+
+const getEditorCtx = (): ToolbarEditorCtx | undefined => {
+  const eid = store.actions.getEID();
+  return store.actions.getEditor(eid) as ToolbarEditorCtx | undefined;
+};
+
+watch(curTool, (val) => {
+  emit('changeTool', val);
+});
+
+watch(showSketchModal, (val) => {
+  const open = Boolean(val);
+  emit('sketchOpenChange', open);
+  if (open) {
+    getEditorCtx()?.blur?.();
+    uni.hideKeyboard();
+  }
+});
+
+onUnmounted(() => {
+  if (flashCountTimer) {
+    clearTimeout(flashCountTimer);
+    flashCountTimer = null;
+  }
+  if (subInputBlurTimer) {
+    clearTimeout(subInputBlurTimer);
+    subInputBlurTimer = null;
+  }
+});
+
+const shouldIgnoreDuplicateTrigger = (): boolean => {
+  const now = Date.now();
+  if (now - lastTriggerAt < 240) return true;
+  lastTriggerAt = now;
+  return false;
+};
+
+const triggerCountFlash = () => {
+  if (flashCountTimer) clearTimeout(flashCountTimer);
+  flashCount.value = true;
+  flashCountTimer = setTimeout(() => {
+    flashCount.value = false;
+    flashCountTimer = null;
+  }, 1600);
+};
+
+const handleCreateNew = () => {
+  if (shouldIgnoreDuplicateTrigger()) return;
+  triggerCountFlash();
+  emit('createNew');
+};
+
+const onTool = (name: string) => {
+  if (shouldIgnoreDuplicateTrigger()) return;
+  emit('keepEditing');
+  const editorCtx = getEditorCtx();
+  if (!editorCtx || !name) return;
+
+  emit('tapTool', { name });
+
+  switch (name) {
+    case 'undo':
+      editorCtx.undo();
+      break;
+    case 'style':
+    case 'more':
+      if (isShowPanel.value && curTool.value === name) {
+        showPanel.value = false;
+        subPanel.value = '';
+      } else {
+        curTool.value = name;
+        subPanel.value = '';
+        showPanel.value = true;
+      }
+      break;
+  }
+};
+
+const onToolStyleItem = (item: StyleToolItem) => {
+  if (shouldIgnoreDuplicateTrigger()) return;
+  emit('keepEditing');
+  const { name, value } = item;
+  if (!name) return;
+  emit('tapStyle', { name, value });
+
+  const editorCtx = getEditorCtx();
+  if (!editorCtx) return;
+
+  switch (name) {
+    case 'divider':
+      editorCtx.insertDivider();
+      showPanel.value = false;
+      break;
+    case 'removeformat':
+      uni.showModal({
+        title: '提示',
+        content: '是否清除当前选区样式？',
+        success: ({ confirm }) => {
+          if (confirm) editorCtx.removeFormat();
+          showPanel.value = false;
+        },
+      });
+      break;
+    case 'header': {
+      const raw = formats.value?.header;
+      const activeTag =
+        raw && raw !== 'none'
+          ? typeof raw === 'number'
+            ? `H${raw}`
+            : String(raw).toUpperCase()
+          : '';
+      editorCtx.format('header', activeTag || 'H2');
+      showPanel.value = false;
+      break;
+    }
+    case 'blockquote': {
+      const isQuoted =
+        Boolean(formats.value?.backgroundColor) && Number(formats.value?.indent ?? 0) > 0;
+      if (isQuoted) {
+        editorCtx.format('indent', '-1');
+        editorCtx.format('backgroundColor', false);
+        editorCtx.format('color', false);
+        editorCtx.format('marginTop', false);
+        editorCtx.format('marginBottom', false);
+      } else {
+        const dark = props.isDark === 'dark';
+        editorCtx.format('indent', '+1');
+        editorCtx.format('backgroundColor', dark ? '#1E293B' : '#F1F5F9');
+        editorCtx.format('color', dark ? '#94A3B8' : '#475569');
+        editorCtx.format('marginTop', '6px');
+        editorCtx.format('marginBottom', '6px');
+      }
+      showPanel.value = false;
+      break;
+    }
+    default:
+      editorCtx.format(name, value);
+      showPanel.value = false;
+      break;
+  }
+};
+
+const onToolMoreItem = (item: MoreToolItem) => {
+  if (shouldIgnoreDuplicateTrigger()) return;
+  const { name, value } = item;
+  if (!name) return;
+  const editorCtx = getEditorCtx();
+
+  if (name === 'sketch') {
+    showPanel.value = false;
+    editorCtx?.blur?.();
+    uni.hideKeyboard();
+    showSketchModal.value = true;
+    return;
+  }
+
+  emit('keepEditing');
+  if (name === 'undo' && editorCtx) {
+    editorCtx.undo();
+    return;
+  }
+  if (name === 'redo' && editorCtx) {
+    editorCtx.redo();
+    return;
+  }
+  if (value === 'popup') {
+    morePanelRef.value?.resetForms?.();
+    subPanel.value = name;
+    return;
+  }
+
+  showPanel.value = false;
+  subPanel.value = '';
+  emit('toolMoreItem', item);
+};
+
+const backToMoreGrid = () => {
+  subPanel.value = '';
+  isSubInputFocused.value = false;
+  morePanelRef.value?.resetForms?.();
+};
+
+const onMoreItemConfirm = (payload: MoreConfirmPayload) => {
+  emit('moreItemConfirm', payload);
+};
+
+const onSketchConfirm = async (tempFilePath: string) => {
+  if (!tempFilePath) return;
+  await nextTick();
+  await addImage(
+    async () => {
+      const res = await uploadImageWithConfiguredHost(tempFilePath);
+      if (res.warning) {
+        uni.showToast({ title: res.warning, icon: 'none', duration: 2200 });
+      }
+      return [{ path: res.url }];
+    },
+    { srcFiled: 'path' }
+  );
+};
+
+const onSelectTag = (tag: string) => {
+  const clean = tag.trim().replace(/^#/, '');
+  if (!clean) return;
+  getEditorCtx()?.insertText({ text: ` #${clean} ` });
+  closePanel();
+};
+
+const onSubInputFocus = () => {
+  if (subInputBlurTimer) {
+    clearTimeout(subInputBlurTimer);
+    subInputBlurTimer = null;
+  }
+  isSubInputFocused.value = true;
+};
+
+const onSubInputBlur = () => {
+  if (subInputBlurTimer) clearTimeout(subInputBlurTimer);
+  subInputBlurTimer = setTimeout(() => {
+    isSubInputFocused.value = false;
+    subInputBlurTimer = null;
+  }, 80);
+};
+
+const closePanel = () => {
+  showPanel.value = false;
+  subPanel.value = '';
+  isSubInputFocused.value = false;
+  morePanelRef.value?.resetForms?.();
+};
+
+defineExpose({
+  closePanel,
+  closeMorePop: closePanel,
+});
 </script>
 
 <style lang="scss">
