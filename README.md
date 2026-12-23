@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://lanzm.github.io/HandyMemo/"><img src="https://img.shields.io/badge/Website-Official%20Site-2563eb?style=flat-square" /></a>
   <a href="https://mp.weixin.qq.com/"><img src="https://img.shields.io/badge/Platform-WeChat%20MiniProgram-07C160?style=flat-square&logo=wechat&logoColor=white" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC%204.0-red?style=flat-square" /></a>
   <a href="docs/BRAND.md"><img src="https://img.shields.io/badge/Brand-Design%20Assets-8250df?style=flat-square" /></a>
   <a href="#"><img src="https://img.shields.io/badge/Tech-UniApp%20%7C%20Vue3%20%7C%20TS%20%7C%20UnoCSS-41B883?style=flat-square" /></a>
 </p>
@@ -102,4 +102,22 @@ HandyMemo/
 
 官方 Logo（蓝底 / 白底 / 暗黑三套 PNG + SVG）、微信圆形头像及 5:4 分享封面规范详见 **[🎨 docs/BRAND.md 品牌设计规范](docs/BRAND.md)**。
 
-> 代码基于 [MIT License](LICENSE) 开源；「随手笺记」与「HandyMemo」品牌标识、Logo 及视觉资产仅供本项目展示与学习参考，请勿冒用官方名义分发。
+> ⚠️ **版权与独占声明**：「随手笺记」与「HandyMemo」名称、官方 Logo、小程序码及全部视觉资产版权归原作者独家所有，严禁未经授权用于商业仿冒、换皮牟利或冒用官方名义。
+
+---
+
+## 🤝 开源与版权协议
+
+本项目遵循 **[CC BY-NC 4.0（知识共享-署名-非商业性使用 4.0 国际许可）](LICENSE)** 协议开源：
+
+- ✅ **个人免费学习研究**：允许个人学习研究、技术交流及个人部署自用；
+- ❌ **严禁商业营利变现**：**严禁任何个人或机构将本项目代码打包转售、上架付费应用、或二次植入商业广告（包括但不限于小程序流量主各类广告）上线变现**；
+- ❌ **严禁品牌仿冒**：未经书面授权，不得使用「随手笺记」或「HandyMemo」的品牌名称与 Logo 进行二次分发，保留依法追究侵权下架之权利。
+
+---
+
+### ❤️ 支持与体验官方版
+
+官方小程序永久秉持 **纯粹 · 零广告 · 免登录 · 本地优先**，欢迎扫描顶部小程序码体验！
+
+如果随手笺记在你的日常记录中有所帮助，欢迎在 GitHub 点个 **Star ⭐️** 支持作者，也欢迎推荐给身边喜欢极简笔记的朋友！
