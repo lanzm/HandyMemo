@@ -14,12 +14,22 @@ function normalizeBaseUrl(url: string): string {
 
 function encodeBase64Utf8(input: string): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
-  const utf8 = unescape(encodeURIComponent(input));
+  const encoded = encodeURIComponent(input);
+  const bytes: number[] = [];
+  for (let i = 0; i < encoded.length; i += 1) {
+    if (encoded[i] === '%') {
+      bytes.push(parseInt(encoded.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      bytes.push(encoded.charCodeAt(i));
+    }
+  }
+
   let output = '';
-  for (let i = 0; i < utf8.length; i += 3) {
-    const c1 = utf8.charCodeAt(i);
-    const c2 = i + 1 < utf8.length ? utf8.charCodeAt(i + 1) : NaN;
-    const c3 = i + 2 < utf8.length ? utf8.charCodeAt(i + 2) : NaN;
+  for (let i = 0; i < bytes.length; i += 3) {
+    const c1 = bytes[i];
+    const c2 = i + 1 < bytes.length ? bytes[i + 1] : NaN;
+    const c3 = i + 2 < bytes.length ? bytes[i + 2] : NaN;
     const e1 = c1 >> 2;
     const e2 = ((c1 & 3) << 4) | (Number.isNaN(c2) ? 0 : c2 >> 4);
     const e3 = Number.isNaN(c2) ? 64 : ((c2 & 15) << 2) | (Number.isNaN(c3) ? 0 : c3 >> 6);
@@ -37,6 +47,31 @@ function buildWebDavTargetUrl(baseUrl: string, filePath: string): string {
   const cleanBase = normalizeBaseUrl(baseUrl);
   const cleanPath = filePath.trim().replace(/^\/+/, '') || 'HandyMemo/backup.json';
   return `${cleanBase}/${cleanPath}`;
+}
+
+async function ensureWebDavParentDirs(
+  baseUrl: string,
+  filePath: string,
+  authHeader: string
+): Promise<void> {
+  const cleanBase = normalizeBaseUrl(baseUrl);
+  const cleanPath = filePath.trim().replace(/^\/+/, '') || 'HandyMemo/backup.json';
+  const segments = cleanPath.split('/').filter(Boolean);
+  if (segments.length <= 1) return;
+
+  let current = cleanBase;
+  for (let i = 0; i < segments.length - 1; i += 1) {
+    current = `${current}/${segments[i]}`;
+    try {
+      await requestAsync({
+        url: current,
+        method: 'MKCOL' as unknown as UniApp.RequestOptions['method'],
+        header: { Authorization: authHeader },
+      });
+    } catch {
+      // 目录已存在或服务端不支持 MKCOL 时忽略，由后续 PUT 状态兜底
+    }
+  }
 }
 
 function requestAsync(options: UniApp.RequestOptions): Promise<{
@@ -147,7 +182,7 @@ export async function runSyncNow(): Promise<SyncActionResult> {
       }
 
       const payload = memoRepository.exportJson();
-      const putRes = await requestAsync({
+      let putRes = await requestAsync({
         url: targetUrl,
         method: 'PUT',
         data: payload,
@@ -156,6 +191,18 @@ export async function runSyncNow(): Promise<SyncActionResult> {
           'Content-Type': 'application/json; charset=utf-8',
         },
       });
+      if (putRes.statusCode === 409) {
+        await ensureWebDavParentDirs(url, config.webdav.filePath, authHeader);
+        putRes = await requestAsync({
+          url: targetUrl,
+          method: 'PUT',
+          data: payload,
+          header: {
+            Authorization: authHeader,
+            'Content-Type': 'application/json; charset=utf-8',
+          },
+        });
+      }
       if (putRes.statusCode >= 200 && putRes.statusCode < 300) {
         saveSyncConfig({ ...config, lastSyncedAt: Date.now() });
         return {
@@ -181,6 +228,8 @@ export async function runSyncNow(): Promise<SyncActionResult> {
       const localActive = memoRepository.listActive();
       const dirtyItems = localActive.filter((item) => !item.remoteIds?.memos);
       let pushed = 0;
+      let failed = 0;
+      let lastError = '';
 
       for (const item of dirtyItems) {
         const postRes = await requestAsync({
@@ -193,15 +242,26 @@ export async function runSyncNow(): Promise<SyncActionResult> {
           const remoteObj = postRes.data as { name?: string; id?: number | string };
           const remoteId = remoteObj.name ?? (remoteObj.id !== undefined ? String(remoteObj.id) : '');
           if (remoteId) {
-            const nextRemoteIds: Record<string, string> = { ...(item.remoteIds ?? {}), memos: remoteId };
-            const updated: MemoItem = { ...item, remoteIds: nextRemoteIds, syncStatus: 'synced' };
-            memoRepository.importJson(JSON.stringify({ app: 'HandyMemo', version: 1, items: [updated] }));
+            memoRepository.markSynced(item.id, { memos: remoteId });
             pushed++;
+          } else {
+            failed++;
+            lastError = 'Memos 响应缺少记录 ID';
           }
+        } else {
+          failed++;
+          lastError = `Memos 同步失败（HTTP ${postRes.statusCode}）`;
         }
       }
 
+      if (failed > 0 && pushed === 0) {
+        return { ok: false, message: lastError || 'Memos 同步失败' };
+      }
+
       saveSyncConfig({ ...config, lastSyncedAt: Date.now() });
+      if (failed > 0) {
+        return { ok: false, message: `已推送 ${pushed} 条，${failed} 条失败（${lastError}）` };
+      }
       return {
         ok: true,
         message: pushed > 0 ? `已推送 ${pushed} 条新记录到 Memos` : 'Memos 已是最新状态',

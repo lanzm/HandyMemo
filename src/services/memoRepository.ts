@@ -174,6 +174,22 @@ export const memoRepository = {
     return removedCount;
   },
 
+  markSynced(id: string, remoteIds?: Record<string, string>): MemoItem | null {
+    const all = readAllRaw();
+    const idx = all.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+
+    const current = all[idx];
+    const updated: MemoItem = {
+      ...current,
+      remoteIds: remoteIds ? { ...(current.remoteIds ?? {}), ...remoteIds } : current.remoteIds,
+      syncStatus: 'synced',
+    };
+    all[idx] = updated;
+    writeAllRaw(all);
+    return updated;
+  },
+
   exportJson(): string {
     return JSON.stringify(
       {

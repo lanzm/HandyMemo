@@ -13,7 +13,7 @@ const isSyncing = ref(false);
 
 
 const inputStyle = computed(() => ({
-  backgroundColor: isDark.value === 'dark' ? '#0F172A' : '#F8FAFC',
+  backgroundColor: 'var(--hm-bg-sub)',
   border: '1px solid var(--hm-border-subtle)',
   color: 'var(--hm-text-primary)',
 }));
